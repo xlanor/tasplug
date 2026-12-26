@@ -35,7 +35,15 @@ type Plug struct {
 	Online  bool           `json:"online"`
 	On      *bool          `json:"on"`
 	Reading *store.Reading `json:"reading"`
+	Meter   *Meter         `json:"meter"`
 	Device  Device         `json:"device"`
+}
+
+type Meter struct {
+	Apparent  float64 `json:"apparent_power"`
+	Reactive  float64 `json:"reactive_power"`
+	Today     float64 `json:"today_kwh"`
+	Yesterday float64 `json:"yesterday_kwh"`
 }
 
 type Device struct {
@@ -43,6 +51,7 @@ type Device struct {
 	IP       string `json:"ip,omitempty"`
 	Signal   int    `json:"signal_dbm,omitempty"`
 	Uptime   int64  `json:"uptime,omitempty"`
+	Upgrade  string `json:"upgrade,omitempty"`
 }
 
 type Change struct {
@@ -52,6 +61,7 @@ type Change struct {
 
 type request struct {
 	on    bool
+	any   bool
 	actor string
 	at    time.Time
 }
@@ -66,6 +76,7 @@ type Registry struct {
 	recorded map[string]bool
 	requests map[string]request
 	watchers map[chan Plug]struct{}
+	log      *messageLog
 }
 
 func NewRegistry(ctx context.Context, st store.Store, telemetry time.Duration) (*Registry, error) {
@@ -76,6 +87,7 @@ func NewRegistry(ctx context.Context, st store.Store, telemetry time.Duration) (
 		recorded:  map[string]bool{},
 		requests:  map[string]request{},
 		watchers:  map[chan Plug]struct{}{},
+		log:       newMessageLog(),
 	}
 	saved, err := st.Plugs(ctx)
 	if err != nil {
@@ -236,10 +248,15 @@ func (r *Registry) receive(path string, payload []byte) {
 		err = r.result(topic, payload)
 	case "stat/RESULT":
 		err = r.result(topic, payload)
+	case "stat/UPGRADE":
+		r.upgradeReport(topic, string(payload))
 	case "stat/STATUS2", "stat/STATUS5":
 		r.identity(topic, payload)
 	case "stat/POWER":
 		err = r.power(topic, string(payload))
+	}
+	if _, known := r.plugs[topic]; known {
+		r.log.add(topic, path, string(payload))
 	}
 	if err != nil {
 		slog.Error("record plug message", "topic", path, "error", err)
@@ -249,8 +266,8 @@ func (r *Registry) receive(path string, payload []byte) {
 func (r *Registry) connection(topic string, online bool) error {
 	p, ok := r.plugs[topic]
 	if !ok {
-		p = Plug{Topic: topic, Name: topic}
-		if err := r.store.SavePlug(context.Background(), store.Plug{Topic: topic, Name: topic}); err != nil {
+		p = Plug{Topic: topic, Name: topic, Locked: true}
+		if err := r.store.SavePlug(context.Background(), store.Plug{Topic: topic, Name: topic, Locked: true}); err != nil {
 			return err
 		}
 		slog.Info("new plug", "topic", topic)
@@ -270,7 +287,9 @@ func (r *Registry) sensor(topic string, payload []byte) error {
 	}
 	var message struct {
 		ENERGY *struct {
-			Total, Power, Factor, Voltage, Current float64
+			Total, Today, Yesterday             float64
+			Power, ApparentPower, ReactivePower float64
+			Factor, Voltage, Current            float64
 		}
 	}
 	if err := json.Unmarshal(payload, &message); err != nil || message.ENERGY == nil {
@@ -285,6 +304,7 @@ func (r *Registry) sensor(topic string, payload []byte) error {
 		return err
 	}
 	p.Reading = &reading
+	p.Meter = &Meter{Apparent: e.ApparentPower, Reactive: e.ReactivePower, Today: e.Today, Yesterday: e.Yesterday}
 	r.set(p)
 	return nil
 }
@@ -337,7 +357,7 @@ func (r *Registry) power(topic, value string) error {
 	if last, seen := r.recorded[topic]; !seen || last != on {
 		now := time.Now()
 		actor := actorPlug
-		if q, ok := r.requests[topic]; ok && q.on == on && now.Sub(q.at) < 2*confirmWithin {
+		if q, ok := r.requests[topic]; ok && (q.any || q.on == on) && now.Sub(q.at) < 2*confirmWithin {
 			actor = q.actor
 		}
 		if err := r.store.AddSwitch(context.Background(), topic, store.Switch{At: now.Unix(), On: on, Actor: actor}); err != nil {

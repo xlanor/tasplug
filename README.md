@@ -7,6 +7,8 @@ Self-hosted control and energy history for Tasmota smart plugs, in one container
 - A record of every change and who made it
 - A lock for plugs that must stay as they are, such as a fridge
 - Sign-in with a local user, any OpenID Connect (OAuth) provider, or both
+- A console on each plug for Tasmota commands and live MQTT messages
+- Plug password reset, settings backup and firmware upgrade
 - An optional relay that forwards everything to another MQTT broker
 - SQLite by default, PostgreSQL if you prefer
 
@@ -40,8 +42,13 @@ In the plug's Tasmota console, using this server's address:
 Backlog MqttHost 192.0.2.10; MqttPort 1883; MqttUser plugs; MqttPassword your-mqtt-password; Topic desk
 ```
 
+The plug restarts to apply this, which can cut the power for a moment, so take care with anything that must stay on.
+
 Give each plug a different `Topic`. The plug restarts and appears on the page by itself. The server then sets its
 `TelePeriod` so that it reports at the interval you chose.
+
+New plugs start locked, so nothing can be switched off by accident. Unlock a plug on its page when you want to
+control it.
 
 A Tasmota plug talks to one broker at a time, so this replaces any broker it used before. Keep Tasmota's default
 `FullTopic`. Plugs with one relay are supported.
@@ -156,8 +163,8 @@ shared tests.
 Push a version tag. GitHub Actions runs the tests, then publishes the image, the Helm chart and a GitHub release:
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 ## Licence

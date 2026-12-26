@@ -77,6 +77,9 @@ func start(t *testing.T, commands bool) *setup {
 	must(t, err)
 	t.Cleanup(s.plug.Close)
 	s.eventually("plug is ready", func() bool { p, ok := s.registry.Get("lamp"); return ok && p.On != nil })
+	unlocked := false
+	_, err = s.registry.Update(t.Context(), "lamp", plugs.Change{Locked: &unlocked})
+	must(t, err)
 
 	s.other = paho.NewClient(paho.NewClientOptions().AddBroker("tcp://" + there).SetClientID("other"))
 	must(t, wait(s.other.Connect()))

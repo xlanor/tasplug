@@ -405,6 +405,67 @@ td:last-child {
   accent-color: var(--accent);
 }
 
+.console {
+  margin-top: 28px;
+  font-size: 1rem;
+}
+
+.tasks {
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks > * {
+  display: block;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+}
+
+.tasks > a {
+  padding: 10px 0;
+  color: inherit;
+}
+
+.tasks summary {
+  padding: 10px 0;
+}
+
+.tasks .body {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 18px;
+}
+
+.tasks .body button {
+  justify-self: start;
+}
+
+.console > summary {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.messages {
+  height: 280px;
+  margin: 8px 0 12px;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font: 0.8125rem/1.5 ui-monospace, monospace;
+  list-style: none;
+}
+
+.messages li {
+  overflow-wrap: anywhere;
+  padding: 2px 0;
+}
+
+.messages .sent {
+  font-weight: 600;
+}
+
 .sign-in {
   display: grid;
   gap: 16px;

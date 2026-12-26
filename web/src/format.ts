@@ -25,6 +25,8 @@ export function duration(seconds: number) {
   return hours ? `${hours} h ${minutes} min` : `${minutes} min`;
 }
 
+export const voltAmps = (value: number) => `${whole.format(value)} VA`;
+export const reactive = (value: number) => `${whole.format(value)} var`;
 export const plain = (value: number) => thousandth.format(value);
 export const atTime = (seconds: number) => clock.format(toDate(seconds));
 export const atDate = (seconds: number) => date.format(toDate(seconds));

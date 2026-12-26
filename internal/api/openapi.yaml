@@ -112,6 +112,61 @@ paths:
       responses:
         "200": {description: Changes, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Switch"}}}}}
         "404": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/commands:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    post:
+      summary: Send a Tasmota command, such as "Status 2"
+      description: Any reply arrives on the messages stream. Refused while the plug is locked.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [command], properties: {command: {type: string, maxLength: 500}}}}}
+      responses:
+        "204": {description: Sent}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/web-password:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    put:
+      summary: Set the password of the plug's own web page
+      description: Works on a locked plug, because it does not affect power.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [password], properties: {password: {type: string, pattern: "^[A-Za-z0-9]{8,32}$"}}}}}
+      responses:
+        "204": {description: Sent}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/upgrade:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    post:
+      summary: Upgrade the plug's firmware from the address set on the plug
+      description: The plug restarts, which can interrupt power. Refused while the plug is locked.
+      responses:
+        "204": {description: Started}
+        "409": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/backup:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    post:
+      summary: Download the plug's configuration backup
+      description: The server fetches it from the plug's web page. The file contains Wi-Fi details. Nothing is stored.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [password], properties: {password: {type: string}}}}}
+      responses:
+        "200": {description: Tasmota configuration file, content: {application/octet-stream: {}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/messages:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    get:
+      summary: Live MQTT messages of one plug as server-sent events
+      description: >
+        Sends up to 100 recent messages on connect, then each new one, as "message" events holding a Message.
+        Sent commands are listed without their value, since it may be a password.
+      responses:
+        "200": {description: Event stream, content: {text/event-stream: {schema: {type: string}}}}
+        "404": {$ref: "#/components/responses/Error"}
   /events:
     get:
       summary: Live plug updates as server-sent events
@@ -146,11 +201,11 @@ components:
       properties: {token: {type: string}, user: {type: string}, expires: {type: integer}}
     Plug:
       type: object
-      required: [topic, name, locked, online, on, reading, device]
+      required: [topic, name, locked, online, on, reading, meter, device]
       properties:
         topic: {type: string}
         name: {type: string}
-        locked: {type: boolean}
+        locked: {type: boolean, description: New plugs start locked}
         online: {type: boolean}
         on: {type: [boolean, "null"], description: Null while unknown}
         reading:
@@ -163,6 +218,15 @@ components:
             current: {type: number}
             factor: {type: number}
             total_kwh: {type: number}
+        meter:
+          type: [object, "null"]
+          description: The plug's own totals, known after its first reading since the server started
+          required: [apparent_power, reactive_power, today_kwh, yesterday_kwh]
+          properties:
+            apparent_power: {type: number}
+            reactive_power: {type: number}
+            today_kwh: {type: number}
+            yesterday_kwh: {type: number}
         device:
           type: object
           description: Details the plug has reported since the server started. A missing field is not known yet
@@ -170,6 +234,7 @@ components:
             firmware: {type: string}
             ip: {type: string}
             signal_dbm: {type: integer}
+            upgrade: {type: string, description: Latest firmware upgrade report}
             uptime: {type: integer, description: Seconds since the plug restarted}
     History:
       type: object
@@ -188,6 +253,10 @@ components:
           items: {type: object, required: [at, kwh], properties: {at: {type: integer}, kwh: {type: number}}}
         total_kwh: {type: number}
         peak_power: {type: number}
+    Message:
+      type: object
+      required: [at, topic, payload]
+      properties: {at: {type: integer}, topic: {type: string}, payload: {type: string}}
     Switch:
       type: object
       required: [at, on, actor]

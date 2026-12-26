@@ -30,6 +30,7 @@ type Plug struct {
 	total  float64
 	period string
 	silent bool
+	web    string
 }
 
 func Connect(cfg Config) (*Plug, error) {
@@ -60,6 +61,11 @@ func (p *Plug) command(client mqtt.Client, message mqtt.Message) {
 	switch message.Topic() {
 	case "cmnd/" + p.cfg.Topic + "/TelePeriod":
 		p.period = payload
+		client.Publish("stat/"+p.cfg.Topic+"/RESULT", 0, false, fmt.Sprintf(`{"TelePeriod":%q}`, payload))
+	case "cmnd/" + p.cfg.Topic + "/WebPassword":
+		p.web = payload
+	case "cmnd/" + p.cfg.Topic + "/Upgrade":
+		client.Publish("stat/"+p.cfg.Topic+"/UPGRADE", 0, false, "Successful. Restarting")
 	case "cmnd/" + p.cfg.Topic + "/Status":
 		switch payload {
 		case "2":
@@ -100,6 +106,12 @@ func (p *Plug) IgnoreCommands() {
 	p.silent = true
 }
 
+func (p *Plug) WebPassword() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.web
+}
+
 func (p *Plug) Period() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -115,7 +127,7 @@ func (p *Plug) Report(watts, total float64) error {
 		"Time": time.Now().Format("2006-01-02T15:04:05"),
 		"ENERGY": map[string]any{
 			"TotalStartTime": "2026-01-01T00:00:00", "Total": total, "Yesterday": 0.4, "Today": 0.2, "Period": 0,
-			"Power": watts, "ApparentPower": watts, "ReactivePower": 0, "Factor": 0.98,
+			"Power": watts, "ApparentPower": watts + 1, "ReactivePower": 12, "Factor": 0.98,
 			"Voltage": 240, "Current": math.Round(watts/240*1000) / 1000,
 		},
 	})

@@ -74,6 +74,11 @@ func (a *app) plug(topic string) *fakeplug.Plug {
 	must(a.t, err)
 	a.t.Cleanup(p.Close)
 	a.eventually(func() bool { found, ok := a.find(topic); return ok && found.Online && found.On != nil })
+	if found, _ := a.find(topic); !found.Locked {
+		a.t.Fatal("a new plug should start locked")
+	}
+	status(a.t, a.call("PUT", "/api/v1/plugs/"+topic+"/power", `{"on":false}`, nil), 409)
+	status(a.t, a.call("PATCH", "/api/v1/plugs/"+topic, `{"locked":false}`, nil), 200)
 	return p
 }
 
@@ -146,6 +151,56 @@ func TestPlugDetails(t *testing.T) {
 	a.eventually(func() bool { found, _ := a.find("lamp"); return found.Device == want })
 }
 
+func TestConsole(t *testing.T) {
+	a := open(t)
+	p := a.plug("lamp")
+	a.eventually(func() bool { return p.Period() == "10" })
+	send := func(command string) int {
+		body, err := json.Marshal(map[string]string{"command": command})
+		must(t, err)
+		return a.call("POST", "/api/v1/plugs/lamp/commands", string(body), nil)
+	}
+	status(t, send(" TelePeriod  30 "), 204)
+	a.eventually(func() bool { return p.Period() == "30" })
+	status(t, send("WebPassword hidden-value"), 204)
+
+	stream, err := http.Get(a.url + "/api/v1/plugs/lamp/messages")
+	must(t, err)
+	defer stream.Body.Close()
+	var seen strings.Builder
+	lines := bufio.NewScanner(stream.Body)
+	for lines.Scan() {
+		seen.WriteString(lines.Text())
+		if strings.Contains(lines.Text(), "cmnd/lamp/WebPassword") {
+			break
+		}
+	}
+	if !strings.Contains(seen.String(), `{\"TelePeriod\":\"30\"}`) || strings.Contains(seen.String(), "hidden-value") {
+		t.Fatalf("unexpected messages %s", seen.String())
+	}
+
+	for _, bad := range []string{"", "  ", "a/b 1", "# 1", "Power\nON", strings.Repeat("x", 501)} {
+		status(t, send(bad), 400)
+	}
+	status(t, send("POWER OFF"), 204)
+	a.eventually(func() bool { found, _ := a.find("lamp"); return !*found.On })
+	var changes []store.Switch
+	a.call("GET", "/api/v1/plugs/lamp/switches", "", &changes)
+	if changes[0].Actor != "web" {
+		t.Fatalf("unexpected history %+v", changes)
+	}
+	status(t, a.call("PATCH", "/api/v1/plugs/lamp", `{"locked":true}`, nil), 200)
+	status(t, send("POWER ON"), 409)
+	status(t, a.call("POST", "/api/v1/plugs/lamp/upgrade", "", nil), 409)
+	status(t, a.call("PUT", "/api/v1/plugs/lamp/web-password", `{"password":"short"}`, nil), 400)
+	status(t, a.call("PUT", "/api/v1/plugs/lamp/web-password", `{"password":"longenough1"}`, nil), 204)
+	a.eventually(func() bool { return p.WebPassword() == "longenough1" })
+	status(t, a.call("PATCH", "/api/v1/plugs/lamp", `{"locked":false}`, nil), 200)
+	status(t, a.call("POST", "/api/v1/plugs/lamp/upgrade", "", nil), 204)
+	a.eventually(func() bool { found, _ := a.find("lamp"); return found.Device.Upgrade == "Successful. Restarting" })
+	status(t, a.call("GET", "/api/v1/plugs/ghost/messages", "", nil), 404)
+}
+
 func TestSwitching(t *testing.T) {
 	a := open(t)
 	p := a.plug("lamp")
@@ -187,6 +242,10 @@ func TestTelemetryReachesHistoryAndEvents(t *testing.T) {
 	time.Sleep(1100 * time.Millisecond)
 	must(t, p.Report(60, 5.25))
 
+	a.eventually(func() bool {
+		found, _ := a.find("lamp")
+		return found.Meter != nil && *found.Meter == plugs.Meter{Apparent: 61, Reactive: 12, Today: 0.2, Yesterday: 0.4}
+	})
 	stream, err := http.Get(a.url + "/api/v1/events")
 	must(t, err)
 	defer stream.Body.Close()

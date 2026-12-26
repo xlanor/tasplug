@@ -14,7 +14,15 @@ export interface Plug {
   online: boolean;
   on: boolean | null;
   reading: Reading | null;
+  meter: Meter | null;
   device: Device;
+}
+
+export interface Meter {
+  apparent_power: number;
+  reactive_power: number;
+  today_kwh: number;
+  yesterday_kwh: number;
 }
 
 export interface Device {
@@ -22,6 +30,7 @@ export interface Device {
   ip?: string;
   signal_dbm?: number;
   uptime?: number;
+  upgrade?: string;
 }
 
 export const ranges = { "24h": "24 hours", "7d": "7 days", "30d": "30 days", "90d": "90 days" } as const;
@@ -42,6 +51,12 @@ export interface Switch {
   at: number;
   on: boolean;
   actor: string;
+}
+
+export interface Message {
+  at: number;
+  topic: string;
+  payload: string;
 }
 
 export interface AuthMethods {
@@ -74,6 +89,11 @@ export interface Api {
   power(topic: string, on: boolean): Promise<Plug>;
   history(topic: string, range: Range): Promise<History>;
   switches(topic: string): Promise<Switch[]>;
+  command(topic: string, command: string): Promise<void>;
+  messages(topic: string, onStart: () => void, onMessage: (message: Message) => void): () => void;
+  setWebPassword(topic: string, password: string): Promise<void>;
+  upgrade(topic: string): Promise<void>;
+  backup(topic: string, password: string): Promise<Blob>;
 }
 
 export class ApiError extends Error {
@@ -136,18 +156,42 @@ export class HttpApi implements Api {
     return this.send<Switch[]>("GET", `${this.path(topic)}/switches`);
   }
 
+  command(topic: string, command: string) {
+    return this.send<void>("POST", `${this.path(topic)}/commands`, { command });
+  }
+
+  messages(topic: string, onStart: () => void, onMessage: (message: Message) => void) {
+    const stream = new EventSource(`${this.path(topic)}/messages`);
+    stream.onopen = onStart;
+    stream.addEventListener("message", (event) => onMessage(JSON.parse(event.data) as Message));
+    return () => stream.close();
+  }
+
+  setWebPassword(topic: string, password: string) {
+    return this.send<void>("PUT", `${this.path(topic)}/web-password`, { password });
+  }
+
+  upgrade(topic: string) {
+    return this.send<void>("POST", `${this.path(topic)}/upgrade`);
+  }
+
+  async backup(topic: string, password: string) {
+    return (await this.request("POST", `${this.path(topic)}/backup`, { password })).blob();
+  }
+
   private path(topic: string) {
     return `/api/v1/plugs/${encodeURIComponent(topic)}`;
   }
 
   private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const response = await this.request(method, path, body);
+    return (response.status === 204 ? undefined : await response.json()) as T;
+  }
+
+  private async request(method: string, path: string, body?: unknown) {
     const response = await fetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
-    if (response.status === 204) return undefined as T;
-    const data: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      const message = (data as { error?: string } | null)?.error ?? "The server did not respond properly";
-      throw new ApiError(response.status, message);
-    }
-    return data as T;
+    if (response.ok) return response;
+    const problem = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(response.status, problem?.error ?? "The server did not respond properly");
   }
 }

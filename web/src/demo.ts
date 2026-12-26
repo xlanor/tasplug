@@ -1,4 +1,4 @@
-import type { Api, Connection, History, Plug, PlugChange, Range, Switch } from "./api";
+import type { Api, Connection, History, Message, Plug, PlugChange, Range, Switch } from "./api";
 
 interface DemoPlug {
   plug: Plug;
@@ -27,6 +27,7 @@ function demoPlug(topic: string, name: string, watts: number, rhythm: DemoPlug["
       online: true,
       on: true,
       reading: { at, power: watts, voltage: 241, current: watts / 241, factor: 0.97, total_kwh: 128.4 },
+      meter: { apparent_power: Math.round(watts / 0.97), reactive_power: Math.round(watts * 0.25), today_kwh: 0.71, yesterday_kwh: 1.32 },
       device: { firmware: "14.2.0(tasmota)", ip: "192.0.2.20", signal_dbm: -58, uptime: 12 * day + 4 * hour },
       ...extra,
     },
@@ -47,6 +48,7 @@ export class DemoApi implements Api {
     demoPlug("lamp", "Living room lamp", 9, "evening"),
     demoPlug("washer", "Washing machine", 410, "bursts", { online: false, on: null }),
   ];
+  private readonly listeners = new Map<(message: Message) => void, string>();
   private readonly watchers = new Set<(plug: Plug) => void>();
 
   async authMethods() {
@@ -122,6 +124,37 @@ export class DemoApi implements Api {
     return this.find(topic).switches;
   }
 
+  async command(topic: string, command: string) {
+    const [name = "", ...value] = command.trim().split(/\s+/);
+    this.say(topic, `cmnd/${topic}/${name}`, "");
+    await wait(200);
+    this.say(topic, `stat/${topic}/RESULT`, JSON.stringify({ [name]: /password/i.test(name) ? "****" : value.join(" ") || "Demo" }));
+  }
+
+  messages(topic: string, onStart: () => void, onMessage: (message: Message) => void) {
+    onStart();
+    this.listeners.set(onMessage, topic);
+    this.say(topic, `tele/${topic}/LWT`, this.find(topic).plug.online ? "Online" : "Offline");
+    return () => void this.listeners.delete(onMessage);
+  }
+
+  async setWebPassword(topic: string) {
+    this.say(topic, `stat/${topic}/RESULT`, '{"WebPassword":"****"}');
+  }
+
+  async upgrade(topic: string) {
+    const found = this.find(topic);
+    this.publish(found, { device: { ...found.plug.device, upgrade: "Successful. Restarting" } });
+  }
+
+  async backup() {
+    return new Blob(["Demo backup"]);
+  }
+
+  private say(plug: string, topic: string, payload: string) {
+    this.listeners.forEach((wanted, listener) => wanted === plug && listener({ at: now(), topic, payload }));
+  }
+
   private find(topic: string) {
     const found = this.plugs.find(({ plug }) => plug.topic === topic);
     if (!found) throw new Error("no such plug");
@@ -135,11 +168,13 @@ export class DemoApi implements Api {
   }
 
   private measure(found: DemoPlug) {
+    const { topic } = found.plug;
     const power = found.plug.on ? Math.round(found.watts * (0.92 + 0.16 * Math.random())) : 0;
     const total = (found.plug.reading?.total_kwh ?? 0) + power / 1_800_000;
     this.publish(found, {
       reading: { at: now(), power, voltage: 240 + Math.round(Math.random() * 3), current: power / 241, factor: 0.97, total_kwh: total },
     });
+    this.say(topic, `tele/${topic}/SENSOR`, JSON.stringify({ ENERGY: { Total: Number(total.toFixed(3)), Power: power, Voltage: 241 } }));
   }
 
   private draw(plug: DemoPlug, at: number, every: number): number {

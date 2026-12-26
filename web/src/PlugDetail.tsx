@@ -1,7 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { type Api, type History, type Plug, type PlugChange, type Range, ranges, type Switch } from "./api";
 import { BarChart, LineChart } from "./charts";
-import { amps, atDate, atMoment, atTime, duration, kwh, share, signal, volts, watts } from "./format";
+import { Console } from "./Console";
+import { Maintenance } from "./Maintenance";
+import { amps, atDate, atMoment, atTime, duration, kwh, share, reactive, signal, voltAmps, volts, watts } from "./format";
 
 const refreshEvery = 60_000;
 
@@ -72,6 +74,8 @@ export function PlugDetail({ api, plug, range, onRange }: Props) {
       </ul>
       <About plug={plug} />
       <Settings key={plug.topic} api={api} plug={plug} />
+      <Maintenance key={`maintenance-${plug.topic}`} api={api} plug={plug} />
+      <Console key={`console-${plug.topic}`} api={api} plug={plug} />
     </section>
   );
 }
@@ -139,9 +143,13 @@ function Stat({ name, value }: { name: string; value: string }) {
 }
 
 function About({ plug }: { plug: Plug }) {
-  const { reading, device } = plug;
+  const { reading, meter, device } = plug;
   const facts = [
     ["Lifetime energy", reading && kwh(reading.total_kwh)],
+    ["Energy today", meter && kwh(meter.today_kwh)],
+    ["Energy yesterday", meter && kwh(meter.yesterday_kwh)],
+    ["Apparent power", plug.online && meter && voltAmps(meter.apparent_power)],
+    ["Reactive power", plug.online && meter && reactive(meter.reactive_power)],
     ["Power factor", plug.online && reading && share(reading.factor)],
     ["Wi-Fi signal", plug.online && device.signal_dbm && signal(device.signal_dbm)],
     ["Running for", plug.online && device.uptime !== undefined && duration(device.uptime)],
