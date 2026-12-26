@@ -1,0 +1,16 @@
+services:
+  plugs:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "1883:1883"
+      - "8080:8080"
+    volumes:
+      - data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  data:

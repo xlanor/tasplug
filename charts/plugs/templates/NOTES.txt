@@ -1,0 +1,7 @@
+A new install starts by creating a local user on the web page. The page asks for a setup code from the log:
+
+  kubectl --namespace {{ .Release.Namespace }} logs deployment/{{ include "bjw-s.common.lib.chart.names.fullname" . }} | grep setup_code
+
+Point your plugs at the address of the MQTT service:
+
+  kubectl --namespace {{ .Release.Namespace }} get service {{ include "bjw-s.common.lib.chart.names.fullname" . }}-mqtt

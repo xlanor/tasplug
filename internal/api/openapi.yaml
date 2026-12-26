@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: Plugs API
+  version: "1"
+  license: {name: Apache 2.0, identifier: Apache-2.0}
+  description: >
+    Control and history for Tasmota smart plugs. Browsers use the plugs_session cookie.
+    Other clients create a session and send its token as a bearer token.
+    All times are Unix seconds.
+servers: [{url: /api/v1}]
+security: [{bearer: []}, {cookie: []}]
+paths:
+  /auth:
+    get:
+      summary: Sign-in methods this server accepts
+      security: []
+      responses:
+        "200": {description: Methods, content: {application/json: {schema: {$ref: "#/components/schemas/AuthMethods"}}}}
+  /setup:
+    post:
+      summary: Create the local user on a new install
+      description: The code is printed in the server's log until a local user exists.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, username, password]
+              properties:
+                code: {type: string}
+                username: {type: string, minLength: 1, maxLength: 60}
+                password: {type: string, minLength: 12, maxLength: 256}
+      responses:
+        "204": {description: Created. Sign in next}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /sessions:
+    post:
+      summary: Sign in and get a bearer token
+      description: >
+        Send the local username and password, or an ID token that the app obtained from the OpenID Connect issuer
+        using the authorization code flow with PKCE and the native client ID from /auth.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - {type: object, required: [username, password], properties: {username: {type: string}, password: {type: string}}}
+                - {type: object, required: [id_token], properties: {id_token: {type: string}}}
+      responses:
+        "201": {description: Signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Session"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /session:
+    delete:
+      summary: Sign out the presented session
+      responses:
+        "204": {description: Signed out}
+  /me:
+    get:
+      summary: The signed-in user
+      responses:
+        "200": {description: User, content: {application/json: {schema: {type: object, required: [user], properties: {user: {type: string}}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+  /plugs:
+    get:
+      summary: Every known plug and its live state
+      responses:
+        "200": {description: Plugs, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Plug"}}}}}
+  /plugs/{topic}:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    patch:
+      summary: Rename, lock or unlock a plug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {name: {type: string, minLength: 1, maxLength: 60}, locked: {type: boolean}}}
+      responses:
+        "200": {description: Updated plug, content: {application/json: {schema: {$ref: "#/components/schemas/Plug"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/power:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    put:
+      summary: Turn a plug on or off and wait for it to confirm
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [on], properties: {on: {type: boolean}}}}}
+      responses:
+        "200": {description: The plug confirmed, content: {application/json: {schema: {$ref: "#/components/schemas/Plug"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/history:
+    parameters:
+      - {$ref: "#/components/parameters/Topic"}
+      - {name: range, in: query, required: true, schema: {enum: [24h, 7d, 30d, 90d]}}
+    get:
+      summary: Power and energy over time
+      responses:
+        "200": {description: History, content: {application/json: {schema: {$ref: "#/components/schemas/History"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /plugs/{topic}/switches:
+    parameters: [{$ref: "#/components/parameters/Topic"}]
+    get:
+      summary: The latest 50 on and off changes, newest first
+      responses:
+        "200": {description: Changes, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Switch"}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /events:
+    get:
+      summary: Live plug updates as server-sent events
+      description: Sends every plug once on connect, then each plug as it changes, as "plug" events holding a Plug.
+      responses:
+        "200": {description: Event stream, content: {text/event-stream: {schema: {type: string}}}}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}
+    cookie: {type: apiKey, in: cookie, name: plugs_session}
+  parameters:
+    Topic: {name: topic, in: path, required: true, schema: {type: string}, description: The MQTT topic set on the plug}
+  responses:
+    Error:
+      description: What went wrong
+      content: {application/json: {schema: {type: object, required: [error], properties: {error: {type: string}}}}}
+  schemas:
+    AuthMethods:
+      type: object
+      required: [disabled, setup_required, local, oidc]
+      properties:
+        disabled: {type: boolean}
+        setup_required: {type: boolean, description: No other method is offered until setup is done}
+        local: {type: boolean}
+        oidc:
+          type: [object, "null"]
+          required: [name, issuer]
+          properties: {name: {type: string}, issuer: {type: string}, native_client_id: {type: string}}
+    Session:
+      type: object
+      required: [token, user, expires]
+      properties: {token: {type: string}, user: {type: string}, expires: {type: integer}}
+    Plug:
+      type: object
+      required: [topic, name, locked, online, on, reading]
+      properties:
+        topic: {type: string}
+        name: {type: string}
+        locked: {type: boolean}
+        online: {type: boolean}
+        on: {type: [boolean, "null"], description: Null while unknown}
+        reading:
+          type: [object, "null"]
+          required: [at, power, voltage, current, factor, total_kwh]
+          properties:
+            at: {type: integer}
+            power: {type: number}
+            voltage: {type: number}
+            current: {type: number}
+            factor: {type: number}
+            total_kwh: {type: number}
+    History:
+      type: object
+      required: [range, from, to, power_every, power, energy_period, energy, total_kwh, peak_power]
+      properties:
+        range: {type: string}
+        from: {type: integer}
+        to: {type: integer}
+        power_every: {type: integer, description: Seconds covered by each power point}
+        power:
+          type: array
+          items: {type: object, required: [at, average, peak], properties: {at: {type: integer}, average: {type: number}, peak: {type: number}}}
+        energy_period: {enum: [hour, day]}
+        energy:
+          type: array
+          items: {type: object, required: [at, kwh], properties: {at: {type: integer}, kwh: {type: number}}}
+        total_kwh: {type: number}
+        peak_power: {type: number}
+    Switch:
+      type: object
+      required: [at, on, actor]
+      properties: {at: {type: integer}, on: {type: boolean}, actor: {type: string, description: Empty when it was switched at the plug}}

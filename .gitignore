@@ -1,0 +1,7 @@
+/data/
+/.env
+/.claude/
+/web/node_modules/
+/internal/page/dist/*
+!/internal/page/dist/.gitkeep
+/charts/*/charts/

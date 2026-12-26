@@ -1,0 +1,7 @@
+.git
+.claude
+.env
+data
+web/node_modules
+internal/page/dist
+charts

@@ -1,0 +1,138 @@
+# Plugs
+
+Self-hosted control and energy history for Tasmota smart plugs, in one container.
+
+- Turn plugs on and off from a web page or an API
+- Live power, voltage and current, plus hourly and daily energy use
+- A record of every change and who made it
+- A lock for plugs that must stay as they are, such as a fridge
+- Sign-in with a local user, any OpenID Connect (OAuth) provider, or both
+- SQLite by default, PostgreSQL if you prefer
+
+The MQTT broker is built in, so there is nothing else to run.
+
+## Run it
+
+```sh
+cp .env.example .env
+```
+
+Fill in `MQTT_PASSWORD`, then:
+
+```sh
+docker compose up -d --build
+```
+
+Open <http://localhost:8080> and create the first user. The page asks for a setup code, which is in the log:
+
+```sh
+docker compose logs plugs
+```
+
+On Kubernetes, use the [Helm chart](charts/plugs/README.md).
+
+## Connect a plug
+
+In the plug's Tasmota console, using this server's address:
+
+```text
+Backlog MqttHost 192.0.2.10; MqttPort 1883; MqttUser plugs; MqttPassword your-mqtt-password; Topic desk
+```
+
+Give each plug a different `Topic`. The plug restarts and appears on the page by itself. The server then sets its
+`TelePeriod` so that it reports at the interval you chose.
+
+A Tasmota plug talks to one broker at a time, so this replaces any broker it used before. Keep Tasmota's default
+`FullTopic`. Plugs with one relay are supported.
+
+Check a reading against a known load and calibrate the plug in Tasmota if it is off.
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MQTT_PASSWORD` | required | Password the plugs use |
+| `MQTT_USERNAME` | `plugs` | Username the plugs use |
+| `DATABASE_URL` | `sqlite:///data/plugs.db` | `sqlite://` path or `postgres://` address |
+| `PUBLIC_URL` | `http://localhost:8080` | Address people open. Use `https://` behind a TLS proxy |
+| `TELEMETRY_SECONDS` | `10` | Time between readings, 10 to 300 |
+| `RETENTION_DAYS` | `90` | How long to keep raw readings. Hourly totals are kept |
+| `TZ` | `UTC` | Time zone that decides when a day starts |
+| `HTTP_ADDR`, `MQTT_ADDR` | `:8080`, `:1883` | Listen addresses |
+
+Changing `DATABASE_URL` starts with an empty database; existing history is not moved. Keep a SQLite file on a local
+disk, not a network share. Run one copy of the server at a time with either database.
+
+## Sign-in
+
+Every new install starts by creating a local user, whichever mode you set. After that, `AUTH_MODE` decides how people
+sign in:
+
+| `AUTH_MODE` | Local user | OpenID Connect |
+|---|---|---|
+| `local` (default) | Yes | No |
+| `both` | Yes | Yes |
+| `oidc` | Only for the first setup | Yes |
+| `disabled` | No sign-in: anyone who can reach the page has full control | |
+
+`both` keeps the local user as a way in if your provider is down. Changing the mode ends sessions that used a method you
+turned off.
+
+| Variable | Meaning |
+|---|---|
+| `OIDC_ISSUER` | Issuer address of your OpenID Connect provider |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The client you registered for the web page |
+| `OIDC_NATIVE_CLIENT_ID` | A public client for native apps, if you have one |
+| `OIDC_PROVIDER_NAME` | Name on the sign-in button |
+| `OIDC_ALLOWED_EMAILS` | Comma-separated emails. The provider must mark them as verified |
+| `OIDC_ALLOWED_GROUPS` | Comma-separated values from the `groups` claim |
+| `OIDC_ALLOW_ANYONE` | `true` admits every account at the provider |
+
+Register `PUBLIC_URL` followed by `/auth/callback` as the redirect address. A session lasts 7 days, so removing
+someone from the allowed list takes effect when their session ends.
+
+If you forget the local password, this removes the local user and signs everyone out, so you can set up again:
+
+```sh
+docker compose exec plugs /plugs reset-user
+```
+
+## Security
+
+MQTT and the web page are not encrypted by themselves. Keep port 1883 on a network you trust, and put the page behind
+an HTTPS proxy or a VPN if you use it away from home. Plugs share one MQTT login, which can report readings but cannot
+send commands to other plugs.
+
+## API
+
+Everything the page does is available under `/api/v1`, described in
+[openapi.yaml](internal/api/openapi.yaml) and served at `/api/v1/openapi.yaml`. Native apps sign in with
+`POST /api/v1/sessions` and send the token as `Authorization: Bearer`.
+
+## Develop
+
+Needs Go, Node.js and Docker.
+
+```sh
+npm --prefix web ci
+npm --prefix web run demo
+```
+
+That shows the page with made-up data. To run the tests on SQLite and PostgreSQL:
+
+```sh
+scripts/test.sh -race
+```
+
+To add a pretend plug to a running server:
+
+```sh
+MQTT_PASSWORD=your-mqtt-password go run ./cmd/fakeplug -topic desk -watts 80
+```
+
+To support another database, implement the `Store` interface in [store.go](internal/store/store.go) and add it to the
+shared tests.
+
+## Licence
+
+[Apache 2.0](LICENSE)
