@@ -32,8 +32,7 @@ route:
 ```
 
 ```sh
-helm dependency build charts/plugs
-helm install plugs charts/plugs --values my-values.yaml
+helm install plugs oci://ghcr.io/xlanor/charts/plugs --version 0.1.0 --values my-values.yaml
 ```
 
 Use `ingress` instead of `route` if you don't run a Gateway API controller.

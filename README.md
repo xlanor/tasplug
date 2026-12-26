@@ -21,7 +21,7 @@ cp .env.example .env
 Fill in `MQTT_PASSWORD`, then:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
 Open <http://localhost:8080> and create the first user. The page asks for a setup code, which is in the log:
@@ -150,6 +150,15 @@ MQTT_PASSWORD=your-mqtt-password go run ./cmd/fakeplug -topic desk -watts 80
 
 To support another database, implement the `Store` interface in [store.go](internal/store/store.go) and add it to the
 shared tests.
+
+## Release
+
+Push a version tag. GitHub Actions runs the tests, then publishes the image, the Helm chart and a GitHub release:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
 
 ## Licence
 
