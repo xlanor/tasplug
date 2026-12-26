@@ -1,4 +1,4 @@
-module plugs
+module github.com/xlanor/plugs
 
 go 1.27.5
 

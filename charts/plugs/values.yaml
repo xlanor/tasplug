@@ -16,7 +16,7 @@ controllers:
     containers:
       app:
         image:
-          repository: ""
+          repository: ghcr.io/xlanor/plugs
           tag: "{{ .Chart.AppVersion }}"
         env:
           AUTH_MODE: local

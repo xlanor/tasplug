@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/crypto/argon2"
 
-	"plugs/internal/store"
+	"github.com/xlanor/plugs/internal/store"
 )
 
 const (

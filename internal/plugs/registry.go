@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"plugs/internal/store"
+	"github.com/xlanor/plugs/internal/store"
 )
 
 var (

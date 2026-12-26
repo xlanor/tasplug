@@ -13,12 +13,12 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"plugs/internal/api"
-	"plugs/internal/auth"
-	"plugs/internal/config"
-	"plugs/internal/page"
-	"plugs/internal/plugs"
-	"plugs/internal/store"
+	"github.com/xlanor/plugs/internal/api"
+	"github.com/xlanor/plugs/internal/auth"
+	"github.com/xlanor/plugs/internal/config"
+	"github.com/xlanor/plugs/internal/page"
+	"github.com/xlanor/plugs/internal/plugs"
+	"github.com/xlanor/plugs/internal/store"
 )
 
 func main() {

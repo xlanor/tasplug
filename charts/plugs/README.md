@@ -9,15 +9,13 @@ Create a secret with the settings that must stay private. Keys are the environme
 kubectl create secret generic plugs --from-literal=MQTT_PASSWORD=your-mqtt-password
 ```
 
-Then set the image and address, and install:
+Then set the address, and install:
 
 ```yaml
 controllers:
   plugs:
     containers:
       app:
-        image:
-          repository: registry.example.com/plugs
         env:
           PUBLIC_URL: https://plugs.example.com
 

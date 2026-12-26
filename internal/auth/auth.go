@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"plugs/internal/config"
-	"plugs/internal/respond"
-	"plugs/internal/store"
+	"github.com/xlanor/plugs/internal/config"
+	"github.com/xlanor/plugs/internal/respond"
+	"github.com/xlanor/plugs/internal/store"
 )
 
 const (

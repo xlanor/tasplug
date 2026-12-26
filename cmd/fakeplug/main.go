@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"time"
 
-	"plugs/internal/fakeplug"
+	"github.com/xlanor/plugs/internal/fakeplug"
 )
 
 func main() {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"plugs/internal/store"
+	"github.com/xlanor/plugs/internal/store"
 )
 
 type span struct {
