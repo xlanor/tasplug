@@ -22,6 +22,8 @@ import (
 	"github.com/xlanor/plugs/internal/store"
 )
 
+const longPassword = 32
+
 func main() {
 	run := serve
 	if len(os.Args) > 1 {
@@ -47,6 +49,10 @@ func serve() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	if len(cfg.MQTTPassword) > longPassword {
+		slog.Warn("MQTT_PASSWORD is long; some Tasmota plugs cannot save more than about 32 characters")
+	}
 
 	st, err := store.Open(ctx, cfg.DatabaseURL)
 	if err != nil {

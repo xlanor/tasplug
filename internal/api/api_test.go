@@ -227,7 +227,7 @@ func TestSwitching(t *testing.T) {
 
 	var changes []store.Switch
 	a.call("GET", "/api/v1/plugs/lamp/switches", "", &changes)
-	if len(changes) != 3 || changes[0].Actor != "" || !changes[0].On || changes[1].Actor != "web" || changes[1].On {
+	if len(changes) != 2 || changes[0].Actor != "" || !changes[0].On || changes[1].Actor != "web" || changes[1].On {
 		t.Fatalf("unexpected history %+v", changes)
 	}
 }
@@ -267,7 +267,7 @@ func TestTelemetryReachesHistoryAndEvents(t *testing.T) {
 	}
 	must(t, lines.Err())
 
-	for _, name := range []string{"24h", "7d", "30d", "90d"} {
+	for _, name := range []string{"1h", "24h", "7d", "30d", "90d"} {
 		var h history
 		status(t, a.call("GET", "/api/v1/plugs/lamp/history?range="+name, "", &h), 200)
 		if h.TotalKWh != 0.25 || h.PeakPower != 100 || len(h.Power) == 0 || h.Energy[len(h.Energy)-1].KWh != 0.25 {

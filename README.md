@@ -42,6 +42,9 @@ In the plug's Tasmota console, using this server's address:
 Backlog MqttHost 192.0.2.10; MqttPort 1883; MqttUser plugs; MqttPassword your-mqtt-password; Topic desk
 ```
 
+Use an MQTT password of 8 to 32 letters and numbers. Some plugs cannot save a longer one and then fail to connect with
+`rc 5`.
+
 The plug restarts to apply this, which can cut the power for a moment, so take care with anything that must stay on.
 
 Give each plug a different `Topic`. The plug restarts and appears on the page by itself. The server then sets its
@@ -163,8 +166,8 @@ shared tests.
 Push a version tag. GitHub Actions runs the tests, then publishes the image, the Helm chart and a GitHub release:
 
 ```sh
-git tag v0.2.1
-git push origin v0.2.1
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 ## Licence

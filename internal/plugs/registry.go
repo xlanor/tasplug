@@ -354,7 +354,9 @@ func (r *Registry) power(topic, value string) error {
 	if p.On != nil && *p.On == on {
 		return nil
 	}
-	if last, seen := r.recorded[topic]; !seen || last != on {
+	last, seen := r.recorded[topic]
+	r.recorded[topic] = on
+	if seen && last != on {
 		now := time.Now()
 		actor := actorPlug
 		if q, ok := r.requests[topic]; ok && (q.any || q.on == on) && now.Sub(q.at) < 2*confirmWithin {
@@ -363,7 +365,6 @@ func (r *Registry) power(topic, value string) error {
 		if err := r.store.AddSwitch(context.Background(), topic, store.Switch{At: now.Unix(), On: on, Actor: actor}); err != nil {
 			return err
 		}
-		r.recorded[topic] = on
 	}
 	delete(r.requests, topic)
 	p.On = &on

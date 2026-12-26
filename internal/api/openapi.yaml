@@ -99,9 +99,10 @@ paths:
   /plugs/{topic}/history:
     parameters:
       - {$ref: "#/components/parameters/Topic"}
-      - {name: range, in: query, required: true, schema: {enum: [24h, 7d, 30d, 90d]}}
+      - {name: range, in: query, required: true, schema: {enum: [1h, 24h, 7d, 30d, 90d]}}
     get:
       summary: Power and energy over time
+      description: With 1h, energy covers the current and previous clock hours.
       responses:
         "200": {description: History, content: {application/json: {schema: {$ref: "#/components/schemas/History"}}}}
         "404": {$ref: "#/components/responses/Error"}

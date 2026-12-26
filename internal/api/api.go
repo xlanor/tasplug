@@ -125,7 +125,7 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 	name := r.FormValue("range")
 	chosen, ok := spans[name]
 	if !ok {
-		respond.Error(w, http.StatusBadRequest, "range must be 24h, 7d, 30d or 90d")
+		respond.Error(w, http.StatusBadRequest, "range must be 1h, 24h, 7d, 30d or 90d")
 		return
 	}
 	topic := r.PathValue("topic")

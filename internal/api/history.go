@@ -8,11 +8,13 @@ import (
 )
 
 type span struct {
+	recent     time.Duration
 	days       int
 	powerEvery time.Duration
 }
 
 var spans = map[string]span{
+	"1h":  {recent: time.Hour, powerEvery: 30 * time.Second},
 	"24h": {powerEvery: 5 * time.Minute},
 	"7d":  {days: 7, powerEvery: 30 * time.Minute},
 	"30d": {days: 30, powerEvery: 4 * time.Hour},
@@ -37,8 +39,11 @@ type history struct {
 }
 
 func (s span) starts(now time.Time) (starts []time.Time, period string) {
+	hour := now.Truncate(time.Hour)
+	if s.recent > 0 {
+		return []time.Time{hour.Add(-s.recent), hour}, "hour"
+	}
 	if s.days == 0 {
-		hour := now.Truncate(time.Hour)
 		for back := 23; back >= 0; back-- {
 			starts = append(starts, hour.Add(-time.Duration(back)*time.Hour))
 		}
@@ -57,8 +62,12 @@ func loadHistory(ctx context.Context, st store.Store, topic, name string, s span
 	if err != nil {
 		return history{}, err
 	}
+	powerFrom := from
+	if s.recent > 0 {
+		powerFrom = now.Add(-s.recent)
+	}
 	h := history{
-		Range: name, From: from.Unix(), To: now.Unix(), PowerEvery: int64(s.powerEvery.Seconds()),
+		Range: name, From: powerFrom.Unix(), To: now.Unix(), PowerEvery: int64(s.powerEvery.Seconds()),
 		EnergyPeriod: period, Energy: make([]energyPoint, len(starts)),
 	}
 	for i, start := range starts {
@@ -74,7 +83,7 @@ func loadHistory(ctx context.Context, st store.Store, topic, name string, s span
 		h.PeakPower = max(h.PeakPower, hour.PowerMax)
 	}
 	if s.powerEvery < time.Hour {
-		h.Power, err = st.Power(ctx, topic, from, s.powerEvery)
+		h.Power, err = st.Power(ctx, topic, powerFrom, s.powerEvery)
 		return h, err
 	}
 	h.Power = powerFromHours(hours, h.PowerEvery)
