@@ -14,6 +14,17 @@ export const watts = (value: number) => `${(value < 10 ? tenth : whole).format(v
 export const kwh = (value: number) => `${(value < 1 ? thousandth : hundredth).format(value)} kWh`;
 export const volts = (value: number) => `${whole.format(value)} V`;
 export const amps = (value: number) => `${hundredth.format(value)} A`;
+export const share = (value: number) => hundredth.format(value);
+export const signal = (dbm: number) => `${dbm >= -60 ? "Good" : dbm >= -72 ? "Fair" : "Weak"}, ${dbm} dBm`;
+
+export function duration(seconds: number) {
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  const minutes = Math.floor((seconds % 3_600) / 60);
+  if (days) return `${days} d ${hours} h`;
+  return hours ? `${hours} h ${minutes} min` : `${minutes} min`;
+}
+
 export const plain = (value: number) => thousandth.format(value);
 export const atTime = (seconds: number) => clock.format(toDate(seconds));
 export const atDate = (seconds: number) => date.format(toDate(seconds));

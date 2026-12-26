@@ -35,6 +35,14 @@ type Plug struct {
 	Online  bool           `json:"online"`
 	On      *bool          `json:"on"`
 	Reading *store.Reading `json:"reading"`
+	Device  Device         `json:"device"`
+}
+
+type Device struct {
+	Firmware string `json:"firmware,omitempty"`
+	IP       string `json:"ip,omitempty"`
+	Signal   int    `json:"signal_dbm,omitempty"`
+	Uptime   int64  `json:"uptime,omitempty"`
 }
 
 type Change struct {
@@ -197,7 +205,12 @@ func (r *Registry) configure(topic string) {
 		return
 	}
 	period := strconv.Itoa(int(r.telemetry.Seconds()))
-	err := errors.Join(r.publish(topic, "TelePeriod", period), r.publish(topic, "POWER", ""))
+	err := errors.Join(
+		r.publish(topic, "TelePeriod", period),
+		r.publish(topic, "POWER", ""),
+		r.publish(topic, "Status", "2"),
+		r.publish(topic, "Status", "5"),
+	)
 	if err != nil {
 		slog.Error("configure plug", "topic", topic, "error", err)
 	}
@@ -218,11 +231,13 @@ func (r *Registry) receive(path string, payload []byte) {
 		err = r.connection(topic, string(payload) == "Online")
 	case "tele/SENSOR":
 		err = r.sensor(topic, payload)
-	case "tele/STATE", "stat/RESULT":
-		var state struct{ POWER string }
-		if json.Unmarshal(payload, &state) == nil {
-			err = r.power(topic, state.POWER)
-		}
+	case "tele/STATE":
+		r.health(topic, payload)
+		err = r.result(topic, payload)
+	case "stat/RESULT":
+		err = r.result(topic, payload)
+	case "stat/STATUS2", "stat/STATUS5":
+		r.identity(topic, payload)
 	case "stat/POWER":
 		err = r.power(topic, string(payload))
 	}
@@ -272,6 +287,42 @@ func (r *Registry) sensor(topic string, payload []byte) error {
 	p.Reading = &reading
 	r.set(p)
 	return nil
+}
+
+func (r *Registry) result(topic string, payload []byte) error {
+	var state struct{ POWER string }
+	if json.Unmarshal(payload, &state) != nil {
+		return nil
+	}
+	return r.power(topic, state.POWER)
+}
+
+func (r *Registry) health(topic string, payload []byte) {
+	p, ok := r.plugs[topic]
+	var message struct {
+		UptimeSec int64
+		Wifi      struct{ Signal int }
+	}
+	if !ok || json.Unmarshal(payload, &message) != nil {
+		return
+	}
+	p.Device.Uptime = message.UptimeSec
+	p.Device.Signal = message.Wifi.Signal
+	r.set(p)
+}
+
+func (r *Registry) identity(topic string, payload []byte) {
+	p, ok := r.plugs[topic]
+	var message struct {
+		StatusFWR struct{ Version string }
+		StatusNET struct{ IPAddress string }
+	}
+	if !ok || json.Unmarshal(payload, &message) != nil {
+		return
+	}
+	p.Device.Firmware = cmp.Or(message.StatusFWR.Version, p.Device.Firmware)
+	p.Device.IP = cmp.Or(message.StatusNET.IPAddress, p.Device.IP)
+	r.set(p)
 }
 
 func (r *Registry) power(topic, value string) error {

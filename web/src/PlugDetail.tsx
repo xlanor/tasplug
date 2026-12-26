@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { type Api, type History, type Plug, type PlugChange, type Range, ranges, type Switch } from "./api";
 import { BarChart, LineChart } from "./charts";
-import { amps, atDate, atMoment, atTime, kwh, volts, watts } from "./format";
+import { amps, atDate, atMoment, atTime, duration, kwh, share, signal, volts, watts } from "./format";
 
 const refreshEvery = 60_000;
 
@@ -70,6 +70,7 @@ export function PlugDetail({ api, plug, range, onRange }: Props) {
           </li>
         ))}
       </ul>
+      <About plug={plug} />
       <Settings key={plug.topic} api={api} plug={plug} />
     </section>
   );
@@ -134,6 +135,33 @@ function Stat({ name, value }: { name: string; value: string }) {
       <dt>{name}</dt>
       <dd>{value}</dd>
     </div>
+  );
+}
+
+function About({ plug }: { plug: Plug }) {
+  const { reading, device } = plug;
+  const facts = [
+    ["Lifetime energy", reading && kwh(reading.total_kwh)],
+    ["Power factor", plug.online && reading && share(reading.factor)],
+    ["Wi-Fi signal", plug.online && device.signal_dbm && signal(device.signal_dbm)],
+    ["Running for", plug.online && device.uptime !== undefined && duration(device.uptime)],
+    ["Last reading", reading && atMoment(reading.at)],
+    ["Firmware", device.firmware],
+    ["IP address", device.ip],
+    ["MQTT topic", plug.topic],
+  ] as const;
+  return (
+    <>
+      <h3>About this plug</h3>
+      <dl className="facts">
+        {facts.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value || "Not known"}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 

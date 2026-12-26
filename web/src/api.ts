@@ -14,6 +14,14 @@ export interface Plug {
   online: boolean;
   on: boolean | null;
   reading: Reading | null;
+  device: Device;
+}
+
+export interface Device {
+  firmware?: string;
+  ip?: string;
+  signal_dbm?: number;
+  uptime?: number;
 }
 
 export const ranges = { "24h": "24 hours", "7d": "7 days", "30d": "30 days", "90d": "90 days" } as const;

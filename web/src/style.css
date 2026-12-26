@@ -251,6 +251,29 @@ button,
   font-variant-numeric: tabular-nums;
 }
 
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  column-gap: 40px;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--quiet);
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
 .chart {
   position: relative;
 }

@@ -60,6 +60,13 @@ func (p *Plug) command(client mqtt.Client, message mqtt.Message) {
 	switch message.Topic() {
 	case "cmnd/" + p.cfg.Topic + "/TelePeriod":
 		p.period = payload
+	case "cmnd/" + p.cfg.Topic + "/Status":
+		switch payload {
+		case "2":
+			client.Publish("stat/"+p.cfg.Topic+"/STATUS2", 0, false, `{"StatusFWR":{"Version":"14.2.0(tasmota)"}}`)
+		case "5":
+			client.Publish("stat/"+p.cfg.Topic+"/STATUS5", 0, false, `{"StatusNET":{"Hostname":"fake","IPAddress":"192.0.2.20"}}`)
+		}
 	case "cmnd/" + p.cfg.Topic + "/POWER":
 		if p.silent {
 			return
@@ -120,7 +127,18 @@ func (p *Plug) Report(watts, total float64) error {
 	return token.Error()
 }
 
+func (p *Plug) ReportState(uptime time.Duration) {
+	p.mu.Lock()
+	state := "OFF"
+	if p.on {
+		state = "ON"
+	}
+	p.mu.Unlock()
+	p.Publish("tele/"+p.cfg.Topic+"/STATE", fmt.Sprintf(`{"UptimeSec":%d,"POWER":%q,"Wifi":{"RSSI":74,"Signal":-63}}`, int(uptime.Seconds()), state))
+}
+
 func (p *Plug) report() {
+	started := time.Now()
 	tick := time.NewTicker(p.cfg.Every)
 	defer tick.Stop()
 	for {
@@ -133,6 +151,7 @@ func (p *Plug) report() {
 		total := p.total
 		p.mu.Unlock()
 		p.Report(watts, total)
+		p.ReportState(time.Since(started))
 		select {
 		case <-tick.C:
 		case <-p.stop:

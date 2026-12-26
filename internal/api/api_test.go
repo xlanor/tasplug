@@ -138,6 +138,14 @@ func TestPlugAppearsAndIsConfigured(t *testing.T) {
 	a.eventually(func() bool { return p.Period() == "10" })
 }
 
+func TestPlugDetails(t *testing.T) {
+	a := open(t)
+	p := a.plug("lamp")
+	p.ReportState(90 * time.Second)
+	want := plugs.Device{Firmware: "14.2.0(tasmota)", IP: "192.0.2.20", Signal: -63, Uptime: 90}
+	a.eventually(func() bool { found, _ := a.find("lamp"); return found.Device == want })
+}
+
 func TestSwitching(t *testing.T) {
 	a := open(t)
 	p := a.plug("lamp")

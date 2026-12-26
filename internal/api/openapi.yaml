@@ -146,7 +146,7 @@ components:
       properties: {token: {type: string}, user: {type: string}, expires: {type: integer}}
     Plug:
       type: object
-      required: [topic, name, locked, online, on, reading]
+      required: [topic, name, locked, online, on, reading, device]
       properties:
         topic: {type: string}
         name: {type: string}
@@ -163,6 +163,14 @@ components:
             current: {type: number}
             factor: {type: number}
             total_kwh: {type: number}
+        device:
+          type: object
+          description: Details the plug has reported since the server started. A missing field is not known yet
+          properties:
+            firmware: {type: string}
+            ip: {type: string}
+            signal_dbm: {type: integer}
+            uptime: {type: integer, description: Seconds since the plug restarted}
     History:
       type: object
       required: [range, from, to, power_every, power, energy_period, energy, total_kwh, peak_power]

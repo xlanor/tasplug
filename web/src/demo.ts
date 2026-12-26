@@ -27,6 +27,7 @@ function demoPlug(topic: string, name: string, watts: number, rhythm: DemoPlug["
       online: true,
       on: true,
       reading: { at, power: watts, voltage: 241, current: watts / 241, factor: 0.97, total_kwh: 128.4 },
+      device: { firmware: "14.2.0(tasmota)", ip: "192.0.2.20", signal_dbm: -58, uptime: 12 * day + 4 * hour },
       ...extra,
     },
     watts,
