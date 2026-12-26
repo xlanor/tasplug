@@ -38,6 +38,37 @@ helm install plugs charts/plugs --values my-values.yaml
 
 Use `ingress` instead of `route` if you don't run a Gateway API controller.
 
+## Only the API from outside
+
+The page and the API share one port, so you can keep the page internal and expose just what a native app needs. Add a
+second route on your external gateway:
+
+```yaml
+route:
+  api:
+    parentRefs:
+      - name: my-external-gateway
+        namespace: gateway-system
+    hostnames: [plugs-api.example.com]
+    rules:
+      - matches:
+          - path: {type: PathPrefix, value: /api/v1/auth}
+          - path: {type: PathPrefix, value: /api/v1/sessions}
+          - path: {type: PathPrefix, value: /api/v1/session}
+          - path: {type: PathPrefix, value: /api/v1/me}
+          - path: {type: PathPrefix, value: /api/v1/plugs}
+          - path: {type: PathPrefix, value: /api/v1/events}
+        backendRefs:
+          - identifier: web
+            port: 8080
+```
+
+First-run setup is left out on purpose, so it can only be done from the internal page. With `AUTH_MODE=both`, the local
+username and password also work through this route; use `oidc` to allow only your provider.
+
+A native app signs in with your provider using its own public client, set in `OIDC_NATIVE_CLIENT_ID`. It uses the
+authorization code flow with PKCE, then sends the ID token to `/api/v1/sessions`.
+
 ## PostgreSQL
 
 Add `DATABASE_URL` to the secret and turn off the volume:
