@@ -20,7 +20,6 @@ function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
   const [note, setNote] = useState("");
   const list = useRef<HTMLOListElement>(null);
   const atEnd = useRef(true);
-  const blocked = plug.locked ? "This plug is locked, so you can only watch." : plug.online ? "" : "This plug is offline.";
 
   useEffect(
     () =>
@@ -64,8 +63,8 @@ function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
           </li>
         ))}
       </ol>
-      {blocked ? (
-        <p className="quiet">{blocked}</p>
+      {!plug.online ? (
+        <p className="quiet">This plug is offline.</p>
       ) : (
         <>
           <form className="settings" onSubmit={send}>
@@ -83,7 +82,9 @@ function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
             />
             <button type="submit">Send</button>
           </form>
-          <p className="quiet">Commands that change MQTT or Wi-Fi settings can disconnect the plug.</p>
+          <p className="quiet">{plug.locked
+              ? "This plug is locked, so only commands that read information work, such as Status 1 or PowerOnState."
+              : "Commands that change MQTT or Wi-Fi settings can disconnect the plug."}</p>
         </>
       )}
       <p className="quiet" aria-live="polite">

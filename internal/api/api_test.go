@@ -191,6 +191,19 @@ func TestConsole(t *testing.T) {
 	}
 	status(t, a.call("PATCH", "/api/v1/plugs/lamp", `{"locked":true}`, nil), 200)
 	status(t, send("POWER ON"), 409)
+	for _, reads := range []string{"Status", "status 1", "Status 13", "PowerOnState", "POWER", "Rule1", "SetOption73", "Timer16"} {
+		status(t, send(reads), 204)
+	}
+	for _, changes := range []string{
+		"PowerOnState 0", "POWER 0", "Power TOGGLE", "Power2", "Status 14", "Status 1;Power OFF", "SetOption73 1", "Rule1 1",
+		"Restart", "Restart 1", "Reset", "Backlog", "Backlog Power OFF", "Upgrade", "WebPassword", "Timer17", "PowerSet",
+	} {
+		status(t, send(changes), 409)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if found, _ := a.find("lamp"); *found.On {
+		t.Fatal("a locked plug was switched from the console")
+	}
 	status(t, a.call("POST", "/api/v1/plugs/lamp/upgrade", "", nil), 409)
 	status(t, a.call("PUT", "/api/v1/plugs/lamp/web-password", `{"password":"short"}`, nil), 400)
 	status(t, a.call("PUT", "/api/v1/plugs/lamp/web-password", `{"password":"longenough1"}`, nil), 204)

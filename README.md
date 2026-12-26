@@ -48,7 +48,7 @@ Give each plug a different `Topic`. The plug restarts and appears on the page by
 `TelePeriod` so that it reports at the interval you chose.
 
 New plugs start locked, so nothing can be switched off by accident. Unlock a plug on its page when you want to
-control it.
+control it. The console of a locked plug only accepts commands that read information, such as `Status 1`.
 
 A Tasmota plug talks to one broker at a time, so this replaces any broker it used before. Keep Tasmota's default
 `FullTopic`. Plugs with one relay are supported.
@@ -163,8 +163,8 @@ shared tests.
 Push a version tag. GitHub Actions runs the tests, then publishes the image, the Helm chart and a GitHub release:
 
 ```sh
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
 ## Licence

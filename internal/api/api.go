@@ -264,7 +264,7 @@ func reply(w http.ResponseWriter, body any, err error) {
 		respond.JSON(w, http.StatusOK, body)
 	case errors.Is(err, plugs.ErrUnknown):
 		respond.Error(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, plugs.ErrLocked), errors.Is(err, plugs.ErrOffline):
+	case errors.Is(err, plugs.ErrLocked), errors.Is(err, plugs.ErrReadOnly), errors.Is(err, plugs.ErrOffline):
 		respond.Error(w, http.StatusConflict, err.Error())
 	case errors.Is(err, plugs.ErrBadCommand), errors.Is(err, plugs.ErrBadPassword):
 		respond.Error(w, http.StatusBadRequest, err.Error())

@@ -116,7 +116,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/Topic"}]
     post:
       summary: Send a Tasmota command, such as "Status 2"
-      description: Any reply arrives on the messages stream. Refused while the plug is locked.
+      description: Any reply arrives on the messages stream. A locked plug only accepts commands that read information.
       requestBody:
         required: true
         content: {application/json: {schema: {type: object, required: [command], properties: {command: {type: string, maxLength: 500}}}}}
