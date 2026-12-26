@@ -11,6 +11,11 @@
   --accent-fill: #2370cd;
   --good: light-dark(#0a7d1b, #21b638);
   --danger: light-dark(#b3261e, #f2938c);
+  --code-blue: light-dark(#1757ac, #84b9f3);
+  --code-green: light-dark(#0a6b18, #6fd383);
+  --code-orange: light-dark(#a0410a, #f3a878);
+  --code-violet: light-dark(#5a3fce, #bbaef7);
+  --code-teal: light-dark(#00695a, #4fd1b8);
   --radius: 14px;
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--page);
@@ -668,15 +673,107 @@ td:last-child {
 }
 
 .messages li {
+  padding: 8px 0;
   overflow-wrap: anywhere;
 }
 
-.messages .quiet {
+.messages li + li {
+  border-top: 1px solid var(--line);
+}
+
+.messages li.compact {
+  padding: 3px 0;
+}
+
+.reply {
+  max-height: 420px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+.reply h3 {
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reply .payload {
+  display: block;
+  padding-left: 0;
+  font: 0.8125rem/1.6 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.message-head {
+  display: block;
+  color: var(--quiet);
+}
+
+.compact .message-head {
+  display: inline;
+}
+
+.message-head time {
+  margin-right: 10px;
+}
+
+.compact .message-head strong {
+  margin-right: 10px;
+}
+
+.message-head .sensor {
+  color: var(--code-teal);
+}
+
+.message-head .state {
+  color: var(--code-blue);
   font-size: inherit;
 }
 
-.messages .sent {
-  color: var(--accent);
+.message-head .answer {
+  color: var(--code-violet);
+}
+
+.message-head .sent {
+  color: var(--code-orange);
+}
+
+.message-head .other {
+  color: var(--ink);
+}
+
+.payload {
+  font: inherit;
+}
+
+.payload.indented {
+  display: block;
+  padding: 4px 0 0 18px;
+  white-space: pre-wrap;
+}
+
+.json-key {
+  color: var(--code-blue);
+}
+
+.json-text {
+  color: var(--code-green);
+}
+
+.json-number {
+  color: var(--code-orange);
+}
+
+.json-word {
+  color: var(--code-violet);
+}
+
+.json-mark {
+  color: var(--quiet);
 }
 
 .switch {

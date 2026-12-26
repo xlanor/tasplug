@@ -5,6 +5,7 @@ const hundredth = decimals(2);
 const thousandth = decimals(3);
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const precise = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 const moment = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -29,5 +30,6 @@ export const voltAmps = (value: number) => `${whole.format(value)} VA`;
 export const reactive = (value: number) => `${whole.format(value)} var`;
 export const plain = (value: number) => thousandth.format(value);
 export const atTime = (seconds: number) => clock.format(toDate(seconds));
+export const atSecond = (seconds: number) => precise.format(toDate(seconds));
 export const atDate = (seconds: number) => date.format(toDate(seconds));
 export const atMoment = (seconds: number) => moment.format(toDate(seconds));
