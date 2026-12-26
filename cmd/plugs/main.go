@@ -18,6 +18,7 @@ import (
 	"github.com/xlanor/plugs/internal/config"
 	"github.com/xlanor/plugs/internal/page"
 	"github.com/xlanor/plugs/internal/plugs"
+	"github.com/xlanor/plugs/internal/relay"
 	"github.com/xlanor/plugs/internal/store"
 )
 
@@ -61,13 +62,21 @@ func serve() error {
 	if err != nil {
 		return err
 	}
+	relayID := relay.NewClientID()
 	broker, err := plugs.StartBroker(plugs.BrokerConfig{
-		Addr: cfg.MQTTAddr, Username: cfg.MQTTUsername, Password: cfg.MQTTPassword,
+		Addr: cfg.MQTTAddr, Username: cfg.MQTTUsername, Password: cfg.MQTTPassword, RefuseClient: relayID,
 	}, registry)
 	if err != nil {
 		return err
 	}
 	defer broker.Close()
+	if cfg.Relay != nil {
+		link, err := relay.Start(*cfg.Relay, relayID, broker, registry)
+		if err != nil {
+			return err
+		}
+		defer link.Close()
+	}
 
 	signIn := auth.New(cfg.Auth, st, cfg.PublicURL)
 	if err := signIn.Start(ctx); err != nil {

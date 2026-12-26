@@ -7,6 +7,7 @@ Self-hosted control and energy history for Tasmota smart plugs, in one container
 - A record of every change and who made it
 - A lock for plugs that must stay as they are, such as a fridge
 - Sign-in with a local user, any OpenID Connect (OAuth) provider, or both
+- An optional relay that forwards everything to another MQTT broker
 - SQLite by default, PostgreSQL if you prefer
 
 The MQTT broker is built in, so there is nothing else to run.
@@ -62,6 +63,23 @@ Check a reading against a known load and calibrate the plug in Tasmota if it is 
 
 Changing `DATABASE_URL` starts with an empty database; existing history is not moved. Keep a SQLite file on a local
 disk, not a network share. Run one copy of the server at a time with either database.
+
+## Relay to another MQTT broker
+
+A Tasmota plug can only use one broker. If something else needs the plugs too, such as Home Assistant or Node-RED, this
+server can pass everything on to a second broker under the same topics.
+
+| Variable | Meaning |
+|---|---|
+| `RELAY_URL` | `mqtt://broker.example.com:1883`, or `mqtts://` for TLS |
+| `RELAY_USERNAME`, `RELAY_PASSWORD` | Sign-in for that broker, if it needs one |
+| `RELAY_COMMANDS` | `true` lets the other broker switch plugs. Off by default |
+
+With commands on, `cmnd/<topic>/POWER` accepts `ON`, `OFF` and `TOGGLE`. Locked plugs stay locked, and the switch
+history shows `relay`. Other Tasmota commands are not passed on. Anyone who can publish to that broker can switch your
+plugs, so protect it.
+
+Readings are not saved up while the other broker is unreachable. They are still recorded here.
 
 ## Sign-in
 

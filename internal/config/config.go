@@ -20,6 +20,14 @@ type Config struct {
 	Telemetry     time.Duration
 	RetentionDays int
 	Auth          Auth
+	Relay         *Relay
+}
+
+type Relay struct {
+	URL      *url.URL
+	Username string
+	Password string
+	Commands bool
 }
 
 type Auth struct {
@@ -68,7 +76,27 @@ func Load() (Config, error) {
 	c.Auth, err = loadAuth()
 	errs = append(errs, err)
 
+	c.Relay, err = loadRelay()
+	errs = append(errs, err)
+
 	return c, errors.Join(errs...)
+}
+
+func loadRelay() (*Relay, error) {
+	raw := os.Getenv("RELAY_URL")
+	if raw == "" {
+		return nil, nil
+	}
+	target, err := url.Parse(raw)
+	if err != nil || (target.Scheme != "mqtt" && target.Scheme != "mqtts") || target.Hostname() == "" || target.User != nil {
+		return nil, errors.New("RELAY_URL must look like mqtt://broker.example.com:1883 or mqtts://broker.example.com:8883, without a username or password")
+	}
+	return &Relay{
+		URL:      target,
+		Username: os.Getenv("RELAY_USERNAME"),
+		Password: os.Getenv("RELAY_PASSWORD"),
+		Commands: os.Getenv("RELAY_COMMANDS") == "true",
+	}, nil
 }
 
 func loadAuth() (Auth, error) {

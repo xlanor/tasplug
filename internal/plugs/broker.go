@@ -16,10 +16,19 @@ type Broker struct {
 }
 
 type BrokerConfig struct {
-	Addr     string
-	Username string
-	Password string
+	Addr         string
+	Username     string
+	Password     string
+	RefuseClient string
 }
+
+type Report struct {
+	Topic   string
+	Payload []byte
+	Retain  bool
+}
+
+var reportFilters = []string{"tele/+/+", "stat/+/+", "tasmota/#"}
 
 func StartBroker(cfg BrokerConfig, registry *Registry) (*Broker, error) {
 	server := mqtt.New(&mqtt.Options{InlineClient: true, Logger: slog.Default().With("part", "mqtt")})
@@ -43,6 +52,28 @@ func StartBroker(cfg BrokerConfig, registry *Registry) (*Broker, error) {
 	return b, server.Serve()
 }
 
+func (b *Broker) OnReport(handle func(Report)) error {
+	for i, filter := range reportFilters {
+		err := b.server.Subscribe(filter, 100+i, func(_ *mqtt.Client, _ packets.Subscription, pk packets.Packet) {
+			handle(Report{Topic: pk.TopicName, Payload: pk.Payload, Retain: pk.FixedHeader.Retain})
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (b *Broker) Retained() []Report {
+	var reports []Report
+	for _, filter := range reportFilters {
+		for _, pk := range b.server.Topics.Messages(filter) {
+			reports = append(reports, Report{Topic: pk.TopicName, Payload: pk.Payload, Retain: true})
+		}
+	}
+	return reports
+}
+
 func (b *Broker) command(topic, name, value string) error {
 	return b.server.Publish("cmnd/"+topic+"/"+name, []byte(value), false, 0)
 }
@@ -62,6 +93,10 @@ func (*plugAccess) Provides(hook byte) bool {
 }
 
 func (h *plugAccess) OnConnectAuthenticate(_ *mqtt.Client, pk packets.Packet) bool {
+	if h.cfg.RefuseClient != "" && pk.Connect.ClientIdentifier == h.cfg.RefuseClient {
+		slog.Error("the relay is pointed at this server itself")
+		return false
+	}
 	return same(pk.Connect.Username, h.cfg.Username) && same(pk.Connect.Password, h.cfg.Password)
 }
 

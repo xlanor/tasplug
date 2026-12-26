@@ -167,6 +167,13 @@ func (r *Registry) Switch(ctx context.Context, topic string, on bool, actor stri
 	}
 }
 
+func (r *Registry) AskState(topic string) error {
+	if _, known := r.Get(topic); !known {
+		return ErrUnknown
+	}
+	return r.publish(topic, "POWER", "")
+}
+
 func (r *Registry) request(topic string, on bool, actor string) (Plug, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
