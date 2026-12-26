@@ -1,4 +1,4 @@
-module github.com/xlanor/plugs
+module github.com/xlanor/tasplug
 
 go 1.27.5
 

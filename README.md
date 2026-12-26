@@ -1,6 +1,17 @@
-# Plugs
+# Tasplug
 
-Self-hosted control and energy history for Tasmota smart plugs, in one container.
+Self-hosted control and energy history for single-socket Tasmota smart plugs, in one container. Tested with LocalBytes
+plugs.
+
+| Device | Support |
+|---|---|
+| Single plug with power monitoring, on Tasmota | Everything |
+| Single plug or switch without power monitoring, on Tasmota | On and off, without readings |
+| Power strips and switches with several relays | Not supported |
+| Bulbs, sensors and blinds | Not supported |
+| Plugs on other firmware, such as ESPHome | Not supported |
+
+## What it does
 
 - Turn plugs on and off from a web page or an API
 - Live power, voltage and current, plus hourly and daily energy use
@@ -29,10 +40,10 @@ docker compose up -d
 Open <http://localhost:8080> and create the first user. The page asks for a setup code, which is in the log:
 
 ```sh
-docker compose logs plugs
+docker compose logs tasplug
 ```
 
-On Kubernetes, use the [Helm chart](charts/plugs/README.md).
+On Kubernetes, use the [Helm chart](charts/tasplug/README.md).
 
 ## Connect a plug
 
@@ -120,13 +131,13 @@ Register `PUBLIC_URL` followed by `/auth/callback` as the redirect address. A se
 days at most. Removing someone from the allowed list only stops them signing in again, so sign everyone out as well:
 
 ```sh
-docker compose exec plugs /plugs end-sessions
+docker compose exec tasplug /tasplug end-sessions
 ```
 
 If you forget the local password, this removes the local user and signs everyone out, so you can set up again:
 
 ```sh
-docker compose exec plugs /plugs reset-user
+docker compose exec tasplug /tasplug reset-user
 ```
 
 ## Security
@@ -170,10 +181,13 @@ shared tests.
 Push a version tag. GitHub Actions runs the tests, then publishes the image, the Helm chart and a GitHub release:
 
 ```sh
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 ## Licence
 
 [Apache 2.0](LICENSE)
+
+Tasplug is an independent project. It is not affiliated with or endorsed by LocalBytes or the Tasmota project, whose names
+are used only to say what it works with.

@@ -58,8 +58,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5
-      - run: helm dependency update charts/plugs
-      - run: helm package charts/plugs --version "${TAG#v}" --app-version "${TAG#v}"
+      - run: helm dependency update charts/tasplug
+      - run: helm package charts/tasplug --version "${TAG#v}" --app-version "${TAG#v}"
       - run: echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - run: helm push "plugs-${TAG#v}.tgz" "oci://ghcr.io/$GITHUB_REPOSITORY_OWNER/charts"
-      - run: gh release create "$TAG" "plugs-${TAG#v}.tgz" --verify-tag --generate-notes
+      - run: helm push "tasplug-${TAG#v}.tgz" "oci://ghcr.io/$GITHUB_REPOSITORY_OWNER/charts"
+      - run: gh release create "$TAG" "tasplug-${TAG#v}.tgz" --verify-tag --generate-notes

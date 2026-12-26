@@ -14,10 +14,10 @@ import (
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
 	"github.com/mochi-mqtt/server/v2/listeners"
 
-	"github.com/xlanor/plugs/internal/config"
-	"github.com/xlanor/plugs/internal/fakeplug"
-	"github.com/xlanor/plugs/internal/plugs"
-	"github.com/xlanor/plugs/internal/store"
+	"github.com/xlanor/tasplug/internal/config"
+	"github.com/xlanor/tasplug/internal/fakeplug"
+	"github.com/xlanor/tasplug/internal/plugs"
+	"github.com/xlanor/tasplug/internal/store"
 )
 
 type setup struct {

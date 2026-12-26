@@ -11,11 +11,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/xlanor/plugs/internal/auth"
-	"github.com/xlanor/plugs/internal/plugbackup"
-	"github.com/xlanor/plugs/internal/plugs"
-	"github.com/xlanor/plugs/internal/respond"
-	"github.com/xlanor/plugs/internal/store"
+	"github.com/xlanor/tasplug/internal/auth"
+	"github.com/xlanor/tasplug/internal/plugbackup"
+	"github.com/xlanor/tasplug/internal/plugs"
+	"github.com/xlanor/tasplug/internal/respond"
+	"github.com/xlanor/tasplug/internal/store"
 )
 
 const (

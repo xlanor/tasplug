@@ -1,4 +1,4 @@
-# Plugs Helm chart
+# Tasplug Helm chart
 
 Built on the [bjw-s common library](https://github.com/bjw-s-labs/helm-charts), so every option of that library works
 here too.
@@ -6,25 +6,25 @@ here too.
 Create a secret with the settings that must stay private. Keys are the environment variables in the main README:
 
 ```sh
-kubectl create secret generic plugs --from-literal=MQTT_PASSWORD=your-mqtt-password
+kubectl create secret generic tasplug --from-literal=MQTT_PASSWORD=your-mqtt-password
 ```
 
 Then set the address, and install:
 
 ```yaml
 controllers:
-  plugs:
+  tasplug:
     containers:
       app:
         env:
-          PUBLIC_URL: https://plugs.example.com
+          PUBLIC_URL: https://tasplug.example.com
 
 route:
   web:
     parentRefs:
       - name: my-gateway
         namespace: gateway-system
-    hostnames: [plugs.example.com]
+    hostnames: [tasplug.example.com]
     rules:
       - backendRefs:
           - identifier: web
@@ -32,7 +32,7 @@ route:
 ```
 
 ```sh
-helm install plugs oci://ghcr.io/xlanor/charts/plugs --version 0.4.0 --values my-values.yaml
+helm install tasplug oci://ghcr.io/xlanor/charts/tasplug --version 0.5.0 --values my-values.yaml
 ```
 
 Use `ingress` instead of `route` if you don't run a Gateway API controller.
@@ -48,7 +48,7 @@ route:
     parentRefs:
       - name: my-external-gateway
         namespace: gateway-system
-    hostnames: [plugs-api.example.com]
+    hostnames: [tasplug-api.example.com]
     rules:
       - matches:
           - path: {type: PathPrefix, value: /api/v1/auth}

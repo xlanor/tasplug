@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xlanor/plugs/internal/config"
-	"github.com/xlanor/plugs/internal/respond"
-	"github.com/xlanor/plugs/internal/store"
+	"github.com/xlanor/tasplug/internal/config"
+	"github.com/xlanor/tasplug/internal/respond"
+	"github.com/xlanor/tasplug/internal/store"
 )
 
 const (

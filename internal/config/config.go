@@ -62,7 +62,7 @@ func Load() (Config, error) {
 
 	public, err := url.Parse(strings.TrimRight(env("PUBLIC_URL", "http://localhost:8080"), "/"))
 	if err != nil || (public.Scheme != "http" && public.Scheme != "https") || public.Host == "" || public.Path != "" {
-		errs = append(errs, errors.New("PUBLIC_URL must look like https://plugs.example.com, without a path"))
+		errs = append(errs, errors.New("PUBLIC_URL must look like https://tasplug.example.com, without a path"))
 	}
 	c.PublicURL = public
 

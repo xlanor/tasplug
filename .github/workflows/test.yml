@@ -57,6 +57,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5
-      - run: helm dependency update charts/plugs
-      - run: helm lint --strict charts/plugs
-      - run: helm template plugs charts/plugs
+      - run: helm dependency update charts/tasplug
+      - run: helm lint --strict charts/tasplug
+      - run: helm template tasplug charts/tasplug

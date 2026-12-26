@@ -21,11 +21,11 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
 
-	"github.com/xlanor/plugs/internal/auth"
-	"github.com/xlanor/plugs/internal/config"
-	"github.com/xlanor/plugs/internal/fakeplug"
-	"github.com/xlanor/plugs/internal/plugs"
-	"github.com/xlanor/plugs/internal/store"
+	"github.com/xlanor/tasplug/internal/auth"
+	"github.com/xlanor/tasplug/internal/config"
+	"github.com/xlanor/tasplug/internal/fakeplug"
+	"github.com/xlanor/tasplug/internal/plugs"
+	"github.com/xlanor/tasplug/internal/store"
 )
 
 const mqttPassword = "plug*secret"
@@ -565,7 +565,7 @@ func TestAppSignIn(t *testing.T) {
 		var last *url.URL
 		browser := &http.Client{Jar: jar, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
 			last = r.URL
-			if r.URL.Scheme == "plugs" {
+			if r.URL.Scheme == "tasplug" {
 				return http.ErrUseLastResponse
 			}
 			return nil
@@ -573,7 +573,7 @@ func TestAppSignIn(t *testing.T) {
 		response, err := browser.Get(a.url + "/auth/app?challenge=" + challenge)
 		must(t, err)
 		response.Body.Close()
-		if last.Scheme != "plugs" || last.Host != "signin" {
+		if last.Scheme != "tasplug" || last.Host != "signin" {
 			t.Fatalf("landed on %s", last)
 		}
 		return last.Query().Get("code")

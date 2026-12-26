@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	appCallback   = "plugs://signin?code="
+	appCallback   = "tasplug://signin?code="
 	appCodeLength = time.Minute
 )
 

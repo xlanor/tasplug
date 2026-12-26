@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xlanor/plugs/internal/store"
+	"github.com/xlanor/tasplug/internal/store"
 )
 
 var (

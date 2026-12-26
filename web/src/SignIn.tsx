@@ -31,7 +31,7 @@ export function SignIn({ api, onDone }: { api: Api; onDone: () => void }) {
 
   return (
     <main className="sign-in">
-      <h1>Plugs</h1>
+      <h1>Tasplug</h1>
       <p className="problem" aria-live="polite">
         {problem}
       </p>

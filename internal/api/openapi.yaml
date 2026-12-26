@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Plugs API
+  title: Tasplug API
   version: "1"
   license: {name: Apache 2.0, identifier: Apache-2.0}
   description: >
@@ -9,7 +9,7 @@ info:
     All times are Unix seconds.
     To sign in from an app with the server's OpenID Connect provider, open /auth/app?challenge=CHALLENGE in the
     system browser, where CHALLENGE is the unpadded base64url SHA-256 of a random verifier. It ends at
-    plugs://signin?code=CODE. Send that code and the verifier to /sessions within one minute.
+    tasplug://signin?code=CODE. Send that code and the verifier to /sessions within one minute.
     A session ends after 30 days without use, and after 90 days at most.
 servers: [{url: /api/v1}]
 security: [{bearer: []}, {cookie: []}]

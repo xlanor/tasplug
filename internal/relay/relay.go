@@ -12,8 +12,8 @@ import (
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/xlanor/plugs/internal/config"
-	"github.com/xlanor/plugs/internal/plugs"
+	"github.com/xlanor/tasplug/internal/config"
+	"github.com/xlanor/tasplug/internal/plugs"
 )
 
 const (
@@ -40,7 +40,7 @@ type Relay struct {
 	workers  sync.WaitGroup
 }
 
-func NewClientID() string { return "plugs-relay-" + rand.Text()[:8] }
+func NewClientID() string { return "tasplug-relay-" + rand.Text()[:8] }
 
 func Start(cfg config.Relay, clientID string, broker *plugs.Broker, registry *plugs.Registry) (*Relay, error) {
 	ctx, stop := context.WithCancel(context.Background())

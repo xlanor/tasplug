@@ -29,7 +29,7 @@ export function App({ api }: { api: Api }) {
     case "unreachable":
       return (
         <main className="sign-in">
-          <h1>Plugs</h1>
+          <h1>Tasplug</h1>
           <p>Could not reach the server.</p>
           <button type="button" onClick={check}>
             Try again
@@ -86,7 +86,7 @@ function Dashboard({ api, user, onSessionLost }: { api: Api; user: User; onSessi
     <div className="app">
       <header className="bar">
         <span className="brand">
-          <PlugIcon /> Plugs
+          <PlugIcon /> Tasplug
         </span>
         {connection === "reconnecting" && <span className="notice">Reconnecting</span>}
         <span className="quiet who">{user.name}</span>

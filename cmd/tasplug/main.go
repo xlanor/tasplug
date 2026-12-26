@@ -13,13 +13,13 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/xlanor/plugs/internal/api"
-	"github.com/xlanor/plugs/internal/auth"
-	"github.com/xlanor/plugs/internal/config"
-	"github.com/xlanor/plugs/internal/page"
-	"github.com/xlanor/plugs/internal/plugs"
-	"github.com/xlanor/plugs/internal/relay"
-	"github.com/xlanor/plugs/internal/store"
+	"github.com/xlanor/tasplug/internal/api"
+	"github.com/xlanor/tasplug/internal/auth"
+	"github.com/xlanor/tasplug/internal/config"
+	"github.com/xlanor/tasplug/internal/page"
+	"github.com/xlanor/tasplug/internal/plugs"
+	"github.com/xlanor/tasplug/internal/relay"
+	"github.com/xlanor/tasplug/internal/store"
 )
 
 const longPassword = 32
@@ -35,7 +35,7 @@ func main() {
 		case "reset-user":
 			run = resetUser
 		default:
-			run = func() error { return errors.New("usage: plugs [healthcheck | end-sessions | reset-user]") }
+			run = func() error { return errors.New("usage: tasplug [healthcheck | end-sessions | reset-user]") }
 		}
 	}
 	if err := run(); err != nil {

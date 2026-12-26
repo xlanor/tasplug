@@ -10,13 +10,13 @@ defaultPodOptions:
       type: RuntimeDefault
 
 controllers:
-  plugs:
+  tasplug:
     replicas: 1
     strategy: Recreate
     containers:
       app:
         image:
-          repository: ghcr.io/xlanor/plugs
+          repository: ghcr.io/xlanor/tasplug
           tag: "{{ .Chart.AppVersion }}"
         env:
           AUTH_MODE: local
@@ -24,7 +24,7 @@ controllers:
           TZ: UTC
         envFrom:
           - secretRef:
-              name: plugs
+              name: tasplug
         probes:
           liveness:
             enabled: true
@@ -63,13 +63,13 @@ controllers:
 
 service:
   web:
-    controller: plugs
+    controller: tasplug
     primary: true
     ports:
       http:
         port: 8080
   mqtt:
-    controller: plugs
+    controller: tasplug
     type: LoadBalancer
     ports:
       mqtt:
