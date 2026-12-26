@@ -92,10 +92,10 @@ export class DemoApi implements Api {
   async history(topic: string, range: Range): Promise<History> {
     const found = this.find(topic);
     const to = now();
-    const days = range === "24h" ? 0 : Number.parseInt(range);
+    const days = range.endsWith("h") ? 0 : Number.parseInt(range);
     const midnight = new Date().setHours(0, 0, 0, 0) / 1000;
-    const from = days ? midnight - (days - 1) * day : to - (to % hour) - 23 * hour;
-    const every = { "24h": 300, "7d": 1800, "30d": 4 * hour, "90d": 12 * hour }[range];
+    const from = days ? midnight - (days - 1) * day : range === "1h" ? to - hour : to - (to % hour) - 23 * hour;
+    const every = { "1h": 30, "24h": 300, "7d": 1800, "30d": 4 * hour, "90d": 12 * hour }[range];
     const period = days ? day : hour;
 
     const power = [];

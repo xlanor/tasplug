@@ -5,16 +5,6 @@ import { atTime } from "./format";
 const kept = 200;
 
 export function Console({ api, plug }: { api: Api; plug: Plug }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="console" onToggle={(event) => event.target === event.currentTarget && setOpen(event.currentTarget.open)}>
-      <summary>Console</summary>
-      {open && <OpenConsole api={api} plug={plug} />}
-    </details>
-  );
-}
-
-function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [command, setCommand] = useState("");
   const [note, setNote] = useState("");
@@ -47,7 +37,8 @@ function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
   };
 
   return (
-    <>
+    <section className="panel">
+      <h2>Live MQTT messages</h2>
       <ol
         className="messages"
         ref={list}
@@ -67,8 +58,9 @@ function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
         <p className="quiet">This plug is offline.</p>
       ) : (
         <>
-          <form className="settings" onSubmit={send}>
+          <form className="field" onSubmit={send}>
             <label htmlFor="command">Command</label>
+            <div className="row">
             <input
               id="command"
               value={command}
@@ -81,6 +73,7 @@ function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
               onChange={(event) => setCommand(event.target.value)}
             />
             <button type="submit">Send</button>
+            </div>
           </form>
           <p className="quiet">{plug.locked
               ? "This plug is locked, so only commands that read information work, such as Status 1 or PowerOnState."
@@ -90,6 +83,6 @@ function OpenConsole({ api, plug }: { api: Api; plug: Plug }) {
       <p className="quiet" aria-live="polite">
         {note}
       </p>
-    </>
+    </section>
   );
 }

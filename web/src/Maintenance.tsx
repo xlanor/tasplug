@@ -1,17 +1,18 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import type { Api, Plug } from "./api";
+import { OpenIcon } from "./icons";
 
 const ipv4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 export function Maintenance({ api, plug }: { api: Api; plug: Plug }) {
   const { ip, firmware, upgrade } = plug.device;
   return (
-    <>
-      <h3>Maintenance</h3>
+    <section className="panel wide">
+      <h2>Maintenance</h2>
       <div className="tasks">
         {ip && ipv4.test(ip) && (
           <a href={`http://${ip}/`} target="_blank" rel="noreferrer">
-            Open the plug's own page
+            Open the plug's own page <OpenIcon />
           </a>
         )}
         <Task title="Reset plug password" action="Set new password" ready={plug.online} done="Sent to the plug. Sign in to its page as admin with the new password."
@@ -42,7 +43,7 @@ export function Maintenance({ api, plug }: { api: Api; plug: Plug }) {
           {plug.locked && <p className="quiet">Unlock this plug first.</p>}
         </Task>
       </div>
-    </>
+    </section>
   );
 }
 
@@ -96,7 +97,7 @@ function Task({ title, action, ready, done, run, children }: TaskProps) {
 
 function Password({ id, name, label, strict = false }: { id: string; name: string; label: string; strict?: boolean }) {
   return (
-    <div className="settings">
+    <div className="field">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}

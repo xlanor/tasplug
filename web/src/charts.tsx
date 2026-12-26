@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { plain } from "./format";
 
-const edge = { top: 10, right: 12, bottom: 26, left: 46 };
+const edge = { top: 10, right: 16, bottom: 26, left: 44 };
 
 export interface Point {
   at: number;
@@ -49,7 +49,27 @@ interface Mark {
   offset: number;
 }
 
-const marksThatFit = (inner: number) => Math.max(2, Math.floor(inner / 90));
+const marksThatFit = (inner: number) => Math.max(2, Math.floor(inner / 76));
+
+const minute = 60;
+const hour = 60 * minute;
+const day = 24 * hour;
+const steps = [1, 2, 5, 10, 15, 30].map((n) => n * minute).concat([1, 2, 3, 6, 12].map((n) => n * hour), [1, 2, 7, 14, 30].map((n) => n * day));
+
+function roundTimes(from: number, to: number, most: number) {
+  const step = steps.find((size) => (to - from) / size <= most) ?? 30 * day;
+  const midnight = new Date(from * 1000);
+  midnight.setHours(0, 0, 0, 0);
+  const times: number[] = [];
+  for (let i = 0; ; i++) {
+    const next = new Date(midnight);
+    if (step >= day) next.setDate(next.getDate() + (i * step) / day);
+    else next.setMinutes((i * step) / minute);
+    const at = next.getTime() / 1000;
+    if (at > to) return times;
+    if (at >= from) times.push(at);
+  }
+}
 
 interface FrameProps extends ChartProps {
   x: (point: Point, inner: number) => number;
@@ -126,10 +146,8 @@ function Frame({ points, height, label, tick, least, x, marks, children }: Frame
 
 export function LineChart({ from, to, every, ...props }: ChartProps & { from: number; to: number; every: number }) {
   const x = (point: Point, inner: number) => ((point.at - from) / Math.max(1, to - from)) * inner;
-  const marks = (inner: number) => {
-    const count = marksThatFit(inner);
-    return Array.from({ length: count }, (_, i) => ({ at: from + ((to - from) * i) / count, offset: (inner * i) / count }));
-  };
+  const marks = (inner: number) =>
+    roundTimes(from, to, marksThatFit(inner)).map((at) => ({ at, offset: ((at - from) / Math.max(1, to - from)) * inner }));
   const runs: Point[][] = [];
   props.points.forEach((point, i) => {
     const previous = props.points[i - 1];
@@ -190,7 +208,7 @@ export function BarChart(props: ChartProps) {
           return (
             <path
               key={point.at}
-              className={active === i ? "bar active" : "bar"}
+              className={active === i ? "bar-mark active" : "bar-mark"}
               d={`M${start},${height}v${round - tall}q0,${-round} ${round},${-round}h${thick - 2 * round}q${round},0 ${round},${round}v${tall - round}Z`}
             />
           );

@@ -33,7 +33,7 @@ export interface Device {
   upgrade?: string;
 }
 
-export const ranges = { "24h": "24 hours", "7d": "7 days", "30d": "30 days", "90d": "90 days" } as const;
+export const ranges = { "1h": "1 hour", "24h": "24 hours", "7d": "7 days", "30d": "30 days", "90d": "90 days" } as const;
 export type Range = keyof typeof ranges;
 
 export interface History {

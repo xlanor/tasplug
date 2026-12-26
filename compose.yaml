@@ -1,6 +1,6 @@
 services:
   plugs:
-    image: ghcr.io/xlanor/plugs:0.2
+    image: ghcr.io/xlanor/plugs:0.3
     build: .
     restart: unless-stopped
     env_file: .env

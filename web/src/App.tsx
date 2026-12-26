@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Api, Connection, Plug, Range, User } from "./api";
-import { PlugCard } from "./PlugCard";
-import { PlugDetail } from "./PlugDetail";
+import type { Api, Connection, Plug, User } from "./api";
+import { PlugIcon } from "./icons";
+import { PlugList } from "./PlugList";
+import { isTab, PlugView, type Tab } from "./PlugView";
 import { SignIn } from "./SignIn";
 
 type Session = { state: "checking" | "signed-out" | "unreachable" } | { state: "signed-in"; user: User };
@@ -40,11 +41,34 @@ export function App({ api }: { api: Api }) {
   }
 }
 
+interface Place {
+  topic: string;
+  tab: Tab;
+}
+
+function placeInAddress(): Place {
+  const [topic = "", tab] = location.hash.slice(1).split("/").map(decodeURIComponent);
+  return { topic, tab: isTab(tab) ? tab : "overview" };
+}
+
+function usePlace() {
+  const [place, setPlace] = useState(placeInAddress);
+  useEffect(() => {
+    const follow = () => setPlace(placeInAddress());
+    addEventListener("hashchange", follow);
+    return () => removeEventListener("hashchange", follow);
+  }, []);
+  const go = ({ topic, tab }: Place) => {
+    location.hash = `${encodeURIComponent(topic)}/${tab}`;
+  };
+  return [place, go] as const;
+}
+
 function Dashboard({ api, user, onSessionLost }: { api: Api; user: User; onSessionLost: () => void }) {
   const [plugs, setPlugs] = useState<Record<string, Plug>>({});
-  const [connection, setConnection] = useState<Connection>("live");
-  const [selected, setSelected] = useState("");
-  const [range, setRange] = useState<Range>("24h");
+  const [connection, setConnection] = useState<Connection | "connecting">("connecting");
+  const [problem, setProblem] = useState("");
+  const [place, go] = usePlace();
 
   useEffect(
     () =>
@@ -56,29 +80,43 @@ function Dashboard({ api, user, onSessionLost }: { api: Api; user: User; onSessi
   );
 
   const sorted = Object.values(plugs).sort((a, b) => a.name.localeCompare(b.name));
-  const current = plugs[selected] ?? sorted[0];
+  const current = plugs[place.topic] ?? sorted[0];
 
   return (
-    <main>
-      <header>
-        <h1>Plugs</h1>
-        <p className="quiet">
-          {user.name}
-          {connection === "reconnecting" && ", reconnecting"}
-        </p>
+    <div className="app">
+      <header className="bar">
+        <span className="brand">
+          <PlugIcon /> Plugs
+        </span>
+        {connection === "reconnecting" && <span className="notice">Reconnecting</span>}
+        <span className="quiet who">{user.name}</span>
         {user.canSignOut && (
           <button type="button" onClick={() => void api.signOut().then(onSessionLost)}>
             Sign out
           </button>
         )}
       </header>
-      {sorted.length === 0 && <p>No plugs yet. Point a Tasmota plug's MQTT settings at this server and it will appear here.</p>}
-      <div className="cards">
-        {sorted.map((plug) => (
-          <PlugCard key={plug.topic} api={api} plug={plug} selected={plug === current} onSelect={() => setSelected(plug.topic)} />
-        ))}
-      </div>
-      {current && <PlugDetail api={api} plug={current} range={range} onRange={setRange} />}
-    </main>
+      {current ? (
+        <div className="body-grid">
+          <PlugList api={api} plugs={sorted} current={current} onSelect={(topic) => go({ topic, tab: place.tab })} onProblem={setProblem} />
+          <div>
+            <p className="problem banner" aria-live="polite">
+              {problem}
+            </p>
+            <PlugView api={api} plug={current} tab={place.tab} onTab={(tab) => go({ topic: current.topic, tab })} onProblem={setProblem} />
+          </div>
+        </div>
+      ) : (
+        connection === "live" && (
+          <main className="welcome">
+            <h1>Connect your first plug</h1>
+            <p>
+              Open the plug's own page, go to Configuration, then MQTT, and enter this server's address, the username <code>plugs</code> and your MQTT
+              password. The plug appears here as soon as it connects.
+            </p>
+          </main>
+        )
+      )}
+    </div>
   );
 }
