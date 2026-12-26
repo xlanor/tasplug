@@ -11,6 +11,7 @@ import (
 func migrateSchema(ctx context.Context, db *bun.DB) error {
 	migrations := migrate.NewMigrations()
 	migrations.Add(migrate.Migration{Name: "0001", Comment: "initial", Up: inTransaction(createTables)})
+	migrations.Add(migrate.Migration{Name: "0002", Comment: "session created", Up: inTransaction(addSessionCreated)})
 
 	migrator := migrate.NewMigrator(db, migrations, migrate.WithMarkAppliedOnSuccess(true))
 	if err := migrator.Init(ctx); err != nil {
@@ -76,6 +77,18 @@ func createTables(ctx context.Context, tx bun.Tx) error {
 			method TEXT NOT NULL,
 			expires BIGINT NOT NULL
 		)`,
+	} {
+		if _, err := tx.ExecContext(ctx, statement); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func addSessionCreated(ctx context.Context, tx bun.Tx) error {
+	for _, statement := range []string{
+		`ALTER TABLE sessions ADD COLUMN created BIGINT NOT NULL DEFAULT 0`,
+		`UPDATE sessions SET created = expires - 604800`,
 	} {
 		if _, err := tx.ExecContext(ctx, statement); err != nil {
 			return err

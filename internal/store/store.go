@@ -24,6 +24,8 @@ type Store interface {
 
 	AddSession(ctx context.Context, session Session) error
 	Session(ctx context.Context, tokenHash string) (*Session, error)
+	ExtendSession(ctx context.Context, tokenHash string, expires int64) error
+	EndSessions(ctx context.Context) error
 	DeleteSession(ctx context.Context, tokenHash string) error
 
 	Prune(ctx context.Context, readingsBefore time.Time) error
@@ -75,5 +77,6 @@ type Session struct {
 	TokenHash string
 	Actor     string
 	Method    string
+	Created   int64
 	Expires   int64
 }

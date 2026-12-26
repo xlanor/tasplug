@@ -205,6 +205,16 @@ func (s *bunStore) Session(ctx context.Context, tokenHash string) (*Session, err
 	return &row.Session, nil
 }
 
+func (s *bunStore) ExtendSession(ctx context.Context, tokenHash string, expires int64) error {
+	_, err := s.db.NewUpdate().Model((*sessionRow)(nil)).Set("expires = ?", expires).Where("token_hash = ?", tokenHash).Exec(ctx)
+	return err
+}
+
+func (s *bunStore) EndSessions(ctx context.Context) error {
+	_, err := s.db.NewDelete().Model((*sessionRow)(nil)).Where("TRUE").Exec(ctx)
+	return err
+}
+
 func (s *bunStore) DeleteSession(ctx context.Context, tokenHash string) error {
 	_, err := s.db.NewDelete().Model((*sessionRow)(nil)).Where("token_hash = ?", tokenHash).Exec(ctx)
 	return err

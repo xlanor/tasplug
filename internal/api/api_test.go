@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net"
@@ -547,6 +549,72 @@ func TestNativeAppOIDC(t *testing.T) {
 	}
 	p.claims = map[string]any{"groups": []string{"other"}}
 	status(t, signIn("plugs-app", nil), 403)
+}
+
+func TestAppSignIn(t *testing.T) {
+	p := newProvider(t)
+	p.claims = map[string]any{"groups": []string{"home"}, "preferred_username": "alex"}
+	a := start(t, p.auth())
+	a.setUp()
+	verifier := strings.Repeat("v", 43)
+	sum := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+	obtainCode := func() string {
+		jar, err := cookiejar.New(nil)
+		must(t, err)
+		var last *url.URL
+		browser := &http.Client{Jar: jar, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
+			last = r.URL
+			if r.URL.Scheme == "plugs" {
+				return http.ErrUseLastResponse
+			}
+			return nil
+		}}
+		response, err := browser.Get(a.url + "/auth/app?challenge=" + challenge)
+		must(t, err)
+		response.Body.Close()
+		if last.Scheme != "plugs" || last.Host != "signin" {
+			t.Fatalf("landed on %s", last)
+		}
+		return last.Query().Get("code")
+	}
+	redeem := func(code, verifier string, into any) int {
+		return a.call("POST", "/api/v1/sessions", `{"code":"`+code+`","verifier":"`+verifier+`"}`, into)
+	}
+	code := obtainCode()
+	status(t, redeem(code, "wrong", nil), 401)
+	status(t, redeem(code, verifier, nil), 401)
+	code = obtainCode()
+	var created struct{ Token, User string }
+	status(t, redeem(code, verifier, &created), 201)
+	status(t, redeem(code, verifier, nil), 401)
+	a.token = created.Token
+	status(t, a.call("GET", "/api/v1/me", "", nil), 200)
+	if created.User != "alex" {
+		t.Fatalf("signed in as %q", created.User)
+	}
+	status(t, a.call("GET", "/auth/app?challenge=short", "", nil), 400)
+}
+
+func TestSessionsRenewUpToTheirLimit(t *testing.T) {
+	a := start(t, config.Auth{Local: true})
+	a.setUp()
+	const secretHash = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b"
+	a.token = "secret"
+	now := time.Now()
+	day := 24 * time.Hour
+	for age, left := range map[time.Duration]time.Duration{5 * day: 30 * day, 80 * day: 10 * day} {
+		must(t, a.store.EndSessions(t.Context()))
+		must(t, a.store.AddSession(t.Context(), store.Session{
+			TokenHash: secretHash, Actor: "admin", Method: "local", Created: now.Add(-age).Unix(), Expires: now.Add(2 * day).Unix(),
+		}))
+		status(t, a.call("GET", "/api/v1/me", "", nil), 200)
+		renewed, err := a.store.Session(t.Context(), secretHash)
+		must(t, err)
+		if off := renewed.Expires - now.Add(left).Unix(); off < -5 || off > 5 {
+			t.Fatalf("a session %s old expires %ds away from the expected time", age, off)
+		}
+	}
 }
 
 func TestDaysStartAtLocalMidnight(t *testing.T) {

@@ -19,7 +19,9 @@ import (
 
 const (
 	sessionCookie = "plugs_session"
-	sessionLength = 7 * 24 * time.Hour
+	sessionIdle   = 30 * 24 * time.Hour
+	sessionLimit  = 90 * 24 * time.Hour
+	renewAfter    = 24 * time.Hour
 	failureDelay  = time.Second
 
 	methodLocal = "local"
@@ -35,6 +37,7 @@ type Auth struct {
 	store    store.Store
 	secure   bool
 	provider *provider
+	apps     *appCodes
 	local    *localUsers
 }
 
@@ -45,6 +48,8 @@ type session struct {
 }
 
 type credentials struct {
+	Code     string `json:"code"`
+	Verifier string `json:"verifier"`
 	Username string `json:"username"`
 	Password string `json:"password"`
 	IDToken  string `json:"id_token"`
@@ -64,7 +69,7 @@ type oidcMethods struct {
 }
 
 func New(cfg config.Auth, st store.Store, public *url.URL) *Auth {
-	a := &Auth{cfg: cfg, store: st, secure: public.Scheme == "https"}
+	a := &Auth{cfg: cfg, store: st, secure: public.Scheme == "https", apps: newAppCodes()}
 	if !cfg.Disabled {
 		a.local = &localUsers{store: st}
 	}
@@ -89,6 +94,7 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 	}
 	if a.provider != nil {
 		mux.HandleFunc("GET /auth/oidc", a.begin)
+		mux.HandleFunc("GET /auth/app", a.beginApp)
 		mux.HandleFunc("GET /auth/callback", a.callback)
 	}
 }
@@ -107,6 +113,7 @@ func (a *Auth) Require(next http.Handler) http.Handler {
 				respond.Error(w, http.StatusUnauthorized, "sign in first")
 				return
 			}
+			a.renew(r.Context(), *found)
 			actor = found.Actor
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), actorKey{}, actor)))
@@ -192,7 +199,7 @@ func (a *Auth) createSession(w http.ResponseWriter, r *http.Request) {
 
 func (a *Auth) createCookie(w http.ResponseWriter, r *http.Request) {
 	if created, ok := a.signIn(w, r); ok {
-		a.setCookie(w, sessionCookie, created.Token, sessionLength)
+		a.setCookie(w, sessionCookie, created.Token, sessionLimit)
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
@@ -222,6 +229,13 @@ func (a *Auth) signIn(w http.ResponseWriter, r *http.Request) (session, bool) {
 }
 
 func (a *Auth) identify(ctx context.Context, given credentials) (actor, method string, err error) {
+	if given.Code != "" {
+		actor, ok := a.apps.redeem(given.Code, given.Verifier)
+		if !ok || a.provider == nil {
+			return "", "", errors.New("app sign-in code is wrong or expired")
+		}
+		return actor, methodOIDC, nil
+	}
 	if given.IDToken == "" {
 		if !a.cfg.Local {
 			return "", "", errors.New("local sign-in is off")
@@ -239,9 +253,24 @@ func (a *Auth) identify(ctx context.Context, given credentials) (actor, method s
 }
 
 func (a *Auth) newSession(ctx context.Context, actor, method string) (session, error) {
-	created := session{Token: rand.Text(), User: actor, Expires: time.Now().Add(sessionLength).Unix()}
-	err := a.store.AddSession(ctx, store.Session{TokenHash: hash(created.Token), Actor: actor, Method: method, Expires: created.Expires})
+	now := time.Now()
+	created := session{Token: rand.Text(), User: actor, Expires: now.Add(sessionIdle).Unix()}
+	err := a.store.AddSession(ctx, store.Session{TokenHash: hash(created.Token), Actor: actor, Method: method, Created: now.Unix(), Expires: created.Expires})
 	return created, err
+}
+
+func (a *Auth) renew(ctx context.Context, current store.Session) {
+	limit := time.Unix(current.Created, 0).Add(sessionLimit)
+	expires := time.Now().Add(sessionIdle)
+	if expires.After(limit) {
+		expires = limit
+	}
+	if expires.Unix()-current.Expires < int64(renewAfter.Seconds()) {
+		return
+	}
+	if err := a.store.ExtendSession(ctx, current.TokenHash, expires.Unix()); err != nil {
+		slog.Error("renew session", "error", err)
+	}
 }
 
 func (a *Auth) endSession(w http.ResponseWriter, r *http.Request) {

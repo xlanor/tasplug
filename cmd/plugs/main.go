@@ -30,10 +30,12 @@ func main() {
 		switch os.Args[1] {
 		case "healthcheck":
 			run = healthcheck
+		case "end-sessions":
+			run = endSessions
 		case "reset-user":
 			run = resetUser
 		default:
-			run = func() error { return errors.New("usage: plugs [healthcheck | reset-user]") }
+			run = func() error { return errors.New("usage: plugs [healthcheck | end-sessions | reset-user]") }
 		}
 	}
 	if err := run(); err != nil {
@@ -127,6 +129,14 @@ func prune(ctx context.Context, st store.Store, days int) {
 }
 
 func resetUser() error {
+	return maintain(store.Store.ResetUsers, "The local user was removed and everyone was signed out. Open the page to set up again.")
+}
+
+func endSessions() error {
+	return maintain(store.Store.EndSessions, "Everyone was signed out.")
+}
+
+func maintain(change func(store.Store, context.Context) error, done string) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -137,10 +147,10 @@ func resetUser() error {
 		return err
 	}
 	defer st.Close()
-	if err := st.ResetUsers(ctx); err != nil {
+	if err := change(st, ctx); err != nil {
 		return err
 	}
-	fmt.Println("The local user was removed and everyone was signed out. Open the page to set up again.")
+	fmt.Println(done)
 	return nil
 }
 

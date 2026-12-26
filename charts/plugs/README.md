@@ -32,7 +32,7 @@ route:
 ```
 
 ```sh
-helm install plugs oci://ghcr.io/xlanor/charts/plugs --version 0.3.0 --values my-values.yaml
+helm install plugs oci://ghcr.io/xlanor/charts/plugs --version 0.4.0 --values my-values.yaml
 ```
 
 Use `ingress` instead of `route` if you don't run a Gateway API controller.
@@ -57,6 +57,8 @@ route:
           - path: {type: PathPrefix, value: /api/v1/me}
           - path: {type: PathPrefix, value: /api/v1/plugs}
           - path: {type: PathPrefix, value: /api/v1/events}
+          - path: {type: PathPrefix, value: /auth/app}
+          - path: {type: PathPrefix, value: /auth/callback}
         backendRefs:
           - identifier: web
             port: 8080
@@ -65,8 +67,8 @@ route:
 First-run setup is left out on purpose, so it can only be done from the internal page. With `AUTH_MODE=both`, the local
 username and password also work through this route; use `oidc` to allow only your provider.
 
-A native app signs in with your provider using its own public client, set in `OIDC_NATIVE_CLIENT_ID`. It uses the
-authorization code flow with PKCE, then sends the ID token to `/api/v1/sessions`.
+Apps sign in through `/auth/app`, which uses the same provider and client as the page. `PUBLIC_URL` must be the address
+the app uses, because the provider sends people back there.
 
 ## PostgreSQL
 

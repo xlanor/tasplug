@@ -116,8 +116,12 @@ turned off.
 | `OIDC_ALLOWED_GROUPS` | Comma-separated values from the `groups` claim |
 | `OIDC_ALLOW_ANYONE` | `true` admits every account at the provider |
 
-Register `PUBLIC_URL` followed by `/auth/callback` as the redirect address. A session lasts 7 days, so removing
-someone from the allowed list takes effect when their session ends.
+Register `PUBLIC_URL` followed by `/auth/callback` as the redirect address. A session ends after 30 days without use, and after 90
+days at most. Removing someone from the allowed list only stops them signing in again, so sign everyone out as well:
+
+```sh
+docker compose exec plugs /plugs end-sessions
+```
 
 If you forget the local password, this removes the local user and signs everyone out, so you can set up again:
 
@@ -166,8 +170,8 @@ shared tests.
 Push a version tag. GitHub Actions runs the tests, then publishes the image, the Helm chart and a GitHub release:
 
 ```sh
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 ## Licence

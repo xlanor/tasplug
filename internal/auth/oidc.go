@@ -17,6 +17,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/xlanor/plugs/internal/config"
+	"github.com/xlanor/plugs/internal/respond"
 )
 
 const (
@@ -161,6 +162,19 @@ func (c claims) label() string {
 }
 
 func (a *Auth) begin(w http.ResponseWriter, r *http.Request) {
+	a.startFlow(w, r, "")
+}
+
+func (a *Auth) beginApp(w http.ResponseWriter, r *http.Request) {
+	challenge := r.FormValue("challenge")
+	if !validChallenge(challenge) {
+		respond.Error(w, http.StatusBadRequest, "send an S256 challenge")
+		return
+	}
+	a.startFlow(w, r, challenge)
+}
+
+func (a *Auth) startFlow(w http.ResponseWriter, r *http.Request, appChallenge string) {
 	if setup, err := a.setupRequired(r.Context()); err != nil || setup {
 		a.backToPage(w, r, "setup_first")
 		return
@@ -172,7 +186,7 @@ func (a *Auth) begin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state, nonce, verifier := rand.Text(), rand.Text(), oauth2.GenerateVerifier()
-	a.setCookie(w, flowCookie, strings.Join([]string{state, nonce, verifier}, "."), flowLength)
+	a.setCookie(w, flowCookie, strings.Join([]string{state, nonce, verifier, appChallenge}, "."), flowLength)
 	http.Redirect(w, r, flow.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier)), http.StatusSeeOther)
 }
 
@@ -184,7 +198,7 @@ func (a *Auth) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	parts := strings.Split(cookie.Value, ".")
-	if len(parts) != 3 || !equal(r.FormValue("state"), parts[0]) {
+	if len(parts) != 4 || !equal(r.FormValue("state"), parts[0]) {
 		a.backToPage(w, r, "expired")
 		return
 	}
@@ -207,13 +221,17 @@ func (a *Auth) callback(w http.ResponseWriter, r *http.Request) {
 		a.backToPage(w, r, "failed")
 		return
 	}
+	if parts[3] != "" {
+		http.Redirect(w, r, appCallback+a.apps.issue(actor, parts[3]), http.StatusSeeOther)
+		return
+	}
 	session, err := a.newSession(r.Context(), actor, methodOIDC)
 	if err != nil {
 		slog.Error("save session", "error", err)
 		a.backToPage(w, r, "failed")
 		return
 	}
-	a.setCookie(w, sessionCookie, session.Token, sessionLength)
+	a.setCookie(w, sessionCookie, session.Token, sessionLimit)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
